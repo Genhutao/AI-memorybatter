@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "memorybatter"
+version = "0.1.0"
+description = "Local structured hybrid memory retrieval in Rust with a Python interface"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+semantic = ["numpy>=1.26,<3", "onnxruntime>=1.19,<2", "tokenizers>=0.20,<1"]
+
+[tool.setuptools.packages.find]
+where = ["python"]
+include = ["memorybatter*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["python"]
+testpaths = ["python/tests"]

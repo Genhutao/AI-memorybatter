@@ -1,0 +1,148 @@
+{
+  "split": "blind",
+  "documents": 160,
+  "queries": 120,
+  "model": "Xenova/bge-small-zh-v1.5@75c43b069aac4d136ba6bc1122f995fedcfd2781/model_quantized.onnx",
+  "profiles": {
+    "lexical": {
+      "top1": 45,
+      "top3": 60,
+      "top5": 75,
+      "count": 120,
+      "mrr": 0.488767,
+      "full_ranking": {
+        "p50_us": 72.6,
+        "p95_us": 116.7,
+        "p99_us": 294.9
+      },
+      "by_kind": {
+        "identifier": {
+          "top1": 21,
+          "top3": 24,
+          "top5": 24,
+          "count": 24,
+          "mrr": 0.930556
+        },
+        "paraphrase": {
+          "top1": 24,
+          "top3": 36,
+          "top5": 51,
+          "count": 96,
+          "mrr": 0.37832
+        }
+      }
+    },
+    "semantic": {
+      "top1": 90,
+      "top3": 111,
+      "top5": 117,
+      "count": 120,
+      "mrr": 0.842354,
+      "full_ranking": {
+        "p50_us": 102.1,
+        "p95_us": 257.4,
+        "p99_us": 382.0
+      },
+      "by_kind": {
+        "identifier": {
+          "top1": 18,
+          "top3": 23,
+          "top5": 24,
+          "count": 24,
+          "mrr": 0.850694
+        },
+        "paraphrase": {
+          "top1": 72,
+          "top3": 88,
+          "top5": 93,
+          "count": 96,
+          "mrr": 0.84027
+        }
+      }
+    },
+    "linear": {
+      "top1": 96,
+      "top3": 112,
+      "top5": 117,
+      "count": 120,
+      "mrr": 0.873929,
+      "full_ranking": {
+        "p50_us": 152.4,
+        "p95_us": 426.4,
+        "p99_us": 648.6
+      },
+      "by_kind": {
+        "identifier": {
+          "top1": 21,
+          "top3": 24,
+          "top5": 24,
+          "count": 24,
+          "mrr": 0.9375
+        },
+        "paraphrase": {
+          "top1": 75,
+          "top3": 88,
+          "top5": 93,
+          "count": 96,
+          "mrr": 0.858036
+        }
+      }
+    },
+    "hybrid": {
+      "top1": 98,
+      "top3": 112,
+      "top5": 117,
+      "count": 120,
+      "mrr": 0.881898,
+      "full_ranking": {
+        "p50_us": 153.5,
+        "p95_us": 360.8,
+        "p99_us": 472.7
+      },
+      "by_kind": {
+        "identifier": {
+          "top1": 24,
+          "top3": 24,
+          "top5": 24,
+          "count": 24,
+          "mrr": 1.0
+        },
+        "paraphrase": {
+          "top1": 74,
+          "top3": 88,
+          "top5": 93,
+          "count": 96,
+          "mrr": 0.852373
+        }
+      }
+    }
+  },
+  "uncached": {
+    "end_to_end": {
+      "p50_us": 9065.1,
+      "p95_us": 11867.9,
+      "p99_us": 12407.7
+    },
+    "core": {
+      "p50_us": 130.5,
+      "p95_us": 236.3,
+      "p99_us": 342.2
+    },
+    "top1": 98,
+    "top5": 117
+  },
+  "cached": {
+    "end_to_end": {
+      "p50_us": 209.5,
+      "p95_us": 508.9,
+      "p99_us": 1094.3
+    },
+    "core": {
+      "p50_us": 76.4,
+      "p95_us": 185.9,
+      "p99_us": 783.6
+    },
+    "top1": 98,
+    "top5": 117
+  }
+}

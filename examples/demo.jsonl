@@ -1,0 +1,5 @@
+{"op":"apply","batch":{"upsert":[{"id":"m1","text":"周三小林把青鸟的上线日期改到了下周一。","timestamp":1735700400,"clues":["小林","青鸟"],"tags":["会议"],"attrs":{"组":"产品"},"links":["m2"],"vector":[1,0,0]},{"id":"m2","text":"青鸟项目还需要验收登录页。","timestamp":1735704000,"clues":["青鸟","登录页"],"tags":["任务"],"attrs":{"组":"产品"},"vector":[0.4,0.6,0]},{"id":"m3","text":"白鹭项目下月上线。","timestamp":1735705800,"clues":["白鹭"],"vector":[0.8,0.2,0]}]}}
+{"op":"search","query":{"text":"上线日期","vector":[0.96,0.04,0],"clues":["小林"],"filter":{"all_clues":["青鸟"],"from":1735689600,"until":1735776000},"near":{"at":1735700300,"half_life":3600},"limit":2}}
+{"op":"search","query":{"related_to":["m1"],"expand":false}}
+{"op":"search","query":{"feedback":{"positive":["m1"],"negative":["m3"]}}}
+{"op":"stats"}

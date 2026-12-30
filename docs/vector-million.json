@@ -1,0 +1,202 @@
+{
+  "environment": {
+    "os": "Microsoft Windows 11 专业版",
+    "os_build": "26200",
+    "processor": "12th Gen Intel(R) Core(TM) i5-12400F",
+    "logical_processors": 12,
+    "ram_mib": 32628.0,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "profile": "release",
+    "threads": 1,
+    "arguments": [
+      "1000000",
+      "32",
+      "512",
+      "4096",
+      "1.0",
+      "12",
+      "80",
+      "10",
+      "32,64,96,128,256,512",
+      "1",
+      "4"
+    ],
+    "free_mib_before": 4979,
+    "started": "2026-12-30T03:36:34.2133655+08:00",
+    "priority": "Normal",
+    "completed": "2026-12-30T03:41:14.9096998+08:00",
+    "sampled_peak_working_set_bytes": 241827840
+  },
+  "result": {
+    "config": {
+      "ef_build": 80,
+      "k": 10,
+      "m": 12
+    },
+    "data": {
+      "clusters": 4096,
+      "dim": 32,
+      "noise": 1.0,
+      "queries": 512,
+      "rows": 1000000,
+      "seed": 1
+    },
+    "exact": {
+      "p50_us": 25698.9,
+      "p95_us": 151111.9,
+      "p99_us": 238944.9
+    },
+    "index": {
+      "build_s": 250.51741,
+      "bytes_per_row": 238.292948,
+      "heap_bytes": 238292948,
+      "rows_per_s": 3991.7385382516927
+    },
+    "search": [
+      {
+        "clue_seeds": 0,
+        "ef": 32,
+        "latency": {
+          "p50_us": 56.4,
+          "p95_us": 204.7,
+          "p99_us": 572.6
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.7279296875,
+        "top1_match": 0.826171875
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 32,
+        "latency": {
+          "p50_us": 54.1,
+          "p95_us": 213.5,
+          "p99_us": 475.2
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.7275390625,
+        "top1_match": 0.826171875
+      },
+      {
+        "clue_seeds": 0,
+        "ef": 64,
+        "latency": {
+          "p50_us": 77.1,
+          "p95_us": 143.9,
+          "p99_us": 274.3
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.8244140625,
+        "top1_match": 0.91015625
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 64,
+        "latency": {
+          "p50_us": 93.0,
+          "p95_us": 263.6,
+          "p99_us": 463.8
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.819921875,
+        "top1_match": 0.90625
+      },
+      {
+        "clue_seeds": 0,
+        "ef": 96,
+        "latency": {
+          "p50_us": 125.6,
+          "p95_us": 224.2,
+          "p99_us": 471.9
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.8681640625,
+        "top1_match": 0.935546875
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 96,
+        "latency": {
+          "p50_us": 115.2,
+          "p95_us": 181.0,
+          "p99_us": 371.6
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.8666015625,
+        "top1_match": 0.93359375
+      },
+      {
+        "clue_seeds": 0,
+        "ef": 128,
+        "latency": {
+          "p50_us": 153.3,
+          "p95_us": 244.6,
+          "p99_us": 474.7
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.8962890625,
+        "top1_match": 0.94921875
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 128,
+        "latency": {
+          "p50_us": 148.1,
+          "p95_us": 402.5,
+          "p99_us": 1075.9
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.8935546875,
+        "top1_match": 0.947265625
+      },
+      {
+        "clue_seeds": 0,
+        "ef": 256,
+        "latency": {
+          "p50_us": 314.7,
+          "p95_us": 961.3,
+          "p99_us": 4214.5
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.953125,
+        "top1_match": 0.97265625
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 256,
+        "latency": {
+          "p50_us": 321.7,
+          "p95_us": 908.0,
+          "p99_us": 3611.6
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.95234375,
+        "top1_match": 0.97265625
+      },
+      {
+        "clue_seeds": 0,
+        "ef": 512,
+        "latency": {
+          "p50_us": 623.7,
+          "p95_us": 1723.6,
+          "p99_us": 4290.0
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.983984375,
+        "top1_match": 0.990234375
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 512,
+        "latency": {
+          "p50_us": 704.0,
+          "p95_us": 2990.8,
+          "p99_us": 6576.9
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.983984375,
+        "top1_match": 0.990234375
+      }
+    ]
+  }
+}

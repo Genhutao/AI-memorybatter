@@ -1,0 +1,129 @@
+"""Exercise the actual ZIP and wheel in disposable directories with no network."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / "dist"
+
+
+def check(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def check_build_paths(data, filename):
+    lowered = data.lower()
+    for directory in (Path.home(), ROOT):
+        for name in (str(directory), directory.as_posix()):
+            for encoding in ("utf-8", "utf-16-le"):
+                check(name.encode(encoding).lower() not in lowered,
+                      f"local build path in {filename}")
+
+
+def verify(semantic: bool):
+    checksums = (DIST / "SHA256SUMS.txt").read_text("ascii").splitlines()
+    artifacts = {}
+    for line in checksums:
+        digest, filename = line.split("  ", 1)
+        path = DIST / filename
+        check(path.parent == DIST and path.is_file(), f"missing {path}")
+        check(hashlib.sha256(path.read_bytes()).hexdigest() == digest, f"SHA-256 mismatch: {path}")
+        artifacts[path.suffix] = path
+    check(set(artifacts) == {".whl", ".zip"}, "missing distribution artifact")
+    env = os.environ.copy()
+    for name in ("PYTHONPATH", "MEMORYBATTER_LIBRARY", "MEMORYBATTER_MODEL_DIR"):
+        env.pop(name, None)
+    env["PYTHONUTF8"] = "1"
+    if semantic:
+        env["MEMORYBATTER_MODEL_DIR"] = str(ROOT / ".models" / "bge-small-zh-v1.5")
+    scratch = ROOT / ".bench"
+    scratch.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch) as directory:
+        temp = Path(directory)
+        with zipfile.ZipFile(artifacts[".zip"]) as z:
+            check(z.testzip() is None, "corrupt ZIP")
+            for name in z.namelist():
+                path = Path(name)
+                check(not path.is_absolute() and path.parts[0] == "MemoryBatter"
+                      and not set(path.parts).intersection({"..", ".models", ".bench", ".git"}),
+                      f"unexpected path {name}")
+                check(z.read(name) == (ROOT.joinpath(*path.parts[1:])).read_bytes(), f"stale ZIP member {name}")
+            z.extractall(temp)
+        bundle = temp / "MemoryBatter"
+        dll = (bundle / "target" / "release" / "memorybatter.dll").read_bytes()
+        check_build_paths(dll, "memorybatter.dll")
+        check_build_paths((bundle / "target" / "release" / "mb.exe").read_bytes(), "mb.exe")
+        with zipfile.ZipFile(artifacts[".whl"]) as wheel:
+            check(wheel.testzip() is None, "corrupt wheel")
+            check(wheel.read("memorybatter/memorybatter.dll") == dll, "stale DLL in wheel")
+            for source in (bundle / "python" / "memorybatter").glob("*.py"):
+                check(wheel.read("memorybatter/" + source.name) == source.read_bytes(),
+                      f"stale Python module {source.name}")
+        response = subprocess.run([bundle / "target" / "release" / "mb.exe", "--dim", "3"],
+                                  input=(bundle / "examples" / "demo.jsonl").read_bytes(),
+                                  check=True, stdout=subprocess.PIPE, cwd=bundle, env=env)
+        lines = [json.loads(line) for line in response.stdout.splitlines()]
+        check(len(lines) == 5 and all(item["ok"] for item in lines), "CLI request failed")
+        check(lines[1]["result"]["hits"][0]["id"] == "m1", "mixed CLI query")
+        check(lines[2]["result"]["hits"][0]["id"] == "m2", "link query")
+        check(lines[3]["result"]["hits"][0]["id"] == "m2", "feedback query")
+        check(lines[4]["result"]["live"] == 3, "CLI data count")
+        for flags in ([[], ["--semantic"]] if semantic else [[]]):
+            raw = subprocess.check_output([sys.executable, "examples/demo.py", *flags], cwd=bundle, env=env)
+            result = json.loads(raw)
+            check(result["hits"][0]["id"] == "m1" and result["hits"][0]["evidence"], "Python demo")
+        install = temp / "wheel"
+        subprocess.run([sys.executable, "-m", "pip", "install", "--no-index", "--no-deps",
+                        "--target", str(install), str(artifacts[".whl"])], cwd=temp, check=True, env=env)
+        env["PYTHONPATH"] = str(install)
+        if semantic:
+            subprocess.run([sys.executable, "-m", "memorybatter.prepare_encoder", "--check"],
+                           cwd=temp, check=True, env=env, stdout=subprocess.PIPE)
+        test = """
+from pathlib import Path
+import sys
+import memorybatter as mb
+assert Path(mb.__file__).resolve().is_relative_to(Path("wheel").resolve())
+encoder = mb.Encoder() if sys.argv[1] == "yes" else None
+with mb.MemoryDB("test.mbdb", encoder=encoder) as db:
+    db.upsert({"id":"x", "clues":["青鸟"], "timestamp":30, "text":"青鸟发布日期"})
+    db.checkpoint()
+with mb.MemoryDB("test.mbdb", encoder=encoder) as db:
+    result = db.search("发布日期", filter={"all_clues":["青鸟"], "until":31})
+    hit = result["hits"][0]
+    assert hit["id"] == "x" and hit["evidence"]["lexical"] > 0
+    if encoder:
+        assert hit["evidence"]["semantic"] is not None
+print(mb.__file__)
+"""
+        subprocess.run([sys.executable, "-c", test, "yes" if semantic else "no"],
+                       cwd=temp, check=True, env=env)
+        if semantic:
+            # Exercise the documented import/search workflow from the installed
+            # package, without the checkout on sys.path or a running service.
+            command = [sys.executable, "-m", "memorybatter", "--db", "cli.mbdb", "--semantic"]
+            source = bundle / "data" / "semantic_memories.jsonl"
+            loaded = json.loads(subprocess.check_output(
+                [*command, "ingest", source, "--checkpoint"], cwd=temp, env=env))
+            check(loaded["result"]["live"] == len(source.read_bytes().splitlines()), "wheel importer")
+            question = json.loads((bundle / "data" / "semantic_queries.jsonl").read_bytes().splitlines()[0])
+            answer = json.loads(subprocess.check_output(
+                [*command, "search", question["text"], "--limit", "3"], cwd=temp, env=env))
+            check(answer["result"]["hits"][0]["id"] in question["relevant"], "wheel semantic CLI")
+    print("Verified SHA-256, packaged sources, CLI, ZIP examples, isolated wheel and snapshot reopen.",
+          "Local semantic encoder verified." if semantic else "")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--semantic", action="store_true", help="also use the prepared local Chinese model")
+    verify(parser.parse_args().semantic)

@@ -1,0 +1,226 @@
+{
+  "environment": {
+    "os": "Microsoft Windows 11 专业版",
+    "os_build": "26200",
+    "processor": "12th Gen Intel(R) Core(TM) i5-12400F",
+    "logical_processors": 12,
+    "ram_mib": 32628.0,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "profile": "release",
+    "threads": 1,
+    "arguments": [
+      "1000000",
+      "32",
+      "512",
+      "4096",
+      "1.0",
+      "16",
+      "100",
+      "10",
+      "64,96,160,256,384,512,768",
+      "1",
+      "4"
+    ],
+    "free_mib_before": 4474,
+    "started": "2026-12-30T03:42:32.3615048+08:00",
+    "priority": "Normal",
+    "completed": "2026-12-30T03:49:21.1853902+08:00",
+    "sampled_peak_working_set_bytes": 273096704
+  },
+  "result": {
+    "config": {
+      "ef_build": 100,
+      "k": 10,
+      "m": 16
+    },
+    "data": {
+      "clusters": 4096,
+      "dim": 32,
+      "noise": 1.0,
+      "queries": 512,
+      "rows": 1000000,
+      "seed": 1
+    },
+    "exact": {
+      "p50_us": 17649.4,
+      "p95_us": 47119.3,
+      "p99_us": 231099.5
+    },
+    "index": {
+      "build_s": 388.4559362,
+      "bytes_per_row": 270.292948,
+      "heap_bytes": 270292948,
+      "rows_per_s": 2574.294551352
+    },
+    "search": [
+      {
+        "clue_seeds": 0,
+        "ef": 64,
+        "latency": {
+          "p50_us": 92.7,
+          "p95_us": 200.8,
+          "p99_us": 600.0
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.8728515625,
+        "top1_match": 0.939453125
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 64,
+        "latency": {
+          "p50_us": 89.9,
+          "p95_us": 190.6,
+          "p99_us": 850.6
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.8703125,
+        "top1_match": 0.935546875
+      },
+      {
+        "clue_seeds": 0,
+        "ef": 96,
+        "latency": {
+          "p50_us": 133.3,
+          "p95_us": 308.9,
+          "p99_us": 1134.2
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.91484375,
+        "top1_match": 0.970703125
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 96,
+        "latency": {
+          "p50_us": 143.0,
+          "p95_us": 782.2,
+          "p99_us": 3565.8
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.9134765625,
+        "top1_match": 0.96875
+      },
+      {
+        "clue_seeds": 0,
+        "ef": 160,
+        "latency": {
+          "p50_us": 224.5,
+          "p95_us": 475.2,
+          "p99_us": 1878.7
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.954296875,
+        "top1_match": 0.982421875
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 160,
+        "latency": {
+          "p50_us": 232.5,
+          "p95_us": 774.9,
+          "p99_us": 5346.4
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.9537109375,
+        "top1_match": 0.982421875
+      },
+      {
+        "clue_seeds": 0,
+        "ef": 256,
+        "latency": {
+          "p50_us": 353.7,
+          "p95_us": 1626.0,
+          "p99_us": 5616.8
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.9796875,
+        "top1_match": 0.990234375
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 256,
+        "latency": {
+          "p50_us": 329.4,
+          "p95_us": 767.4,
+          "p99_us": 1752.0
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.9798828125,
+        "top1_match": 0.990234375
+      },
+      {
+        "clue_seeds": 0,
+        "ef": 384,
+        "latency": {
+          "p50_us": 488.6,
+          "p95_us": 1188.2,
+          "p99_us": 3688.6
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.9939453125,
+        "top1_match": 0.998046875
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 384,
+        "latency": {
+          "p50_us": 524.4,
+          "p95_us": 1628.7,
+          "p99_us": 4451.4
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.9939453125,
+        "top1_match": 0.998046875
+      },
+      {
+        "clue_seeds": 0,
+        "ef": 512,
+        "latency": {
+          "p50_us": 709.5,
+          "p95_us": 2191.7,
+          "p99_us": 4924.1
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.9953125,
+        "top1_match": 0.998046875
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 512,
+        "latency": {
+          "p50_us": 682.4,
+          "p95_us": 2057.7,
+          "p99_us": 8467.5
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.9953125,
+        "top1_match": 0.998046875
+      },
+      {
+        "clue_seeds": 0,
+        "ef": 768,
+        "latency": {
+          "p50_us": 1003.4,
+          "p95_us": 2822.2,
+          "p99_us": 9508.1
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.99921875,
+        "top1_match": 1.0
+      },
+      {
+        "clue_seeds": 4,
+        "ef": 768,
+        "latency": {
+          "p50_us": 1015.7,
+          "p95_us": 4042.3,
+          "p99_us": 10008.1
+        },
+        "plan": "hnsw",
+        "recall_at_k": 0.99921875,
+        "top1_match": 1.0
+      }
+    ]
+  }
+}

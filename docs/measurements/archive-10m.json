@@ -1,0 +1,81 @@
+{
+  "catalog": {
+    "shards_total": 1000,
+    "live": 10000000,
+    "min_timestamp": 1700000000,
+    "max_timestamp": 1709999999,
+    "log_bytes": 3258064000,
+    "snapshot_bytes": 0,
+    "dimension": 32,
+    "graph": "flat",
+    "max_open": 2,
+    "open_shards": []
+  },
+  "build_seconds": 2124.617,
+  "cold_snapshot_loads": 0,
+  "missing_attribute_pruned": 1000,
+  "cold_single_shard": {
+    "samples": 1000,
+    "p50_us": 253365.7,
+    "p95_us": 500676.9,
+    "p99_us": 765863.1
+  },
+  "hot_single_shard": {
+    "samples": 3000,
+    "p50_us": 276.4,
+    "p95_us": 1601.3,
+    "p99_us": 3369.5
+  },
+  "hot_native_search_only": {
+    "samples": 3000,
+    "p50_us": 64.6,
+    "p95_us": 292.0,
+    "p99_us": 1428.6
+  },
+  "latest_hit": {
+    "id": "record-9999",
+    "score": 1.0,
+    "timestamp": 1709999999,
+    "text": "\u4f20\u611f\u5668\u5b8c\u6210\u4f8b\u884c\u6821\u51c6\uff0c\u8bb0\u5f55\u8bbe\u5907\u8fd0\u884c\u72b6\u6001\u3002",
+    "clues": [
+      "\u5de1\u68c0",
+      "\u673a\u7ec4-15"
+    ],
+    "tags": [],
+    "attrs": {
+      "\u533a\u57df": "\u8f66\u95f4-3"
+    },
+    "links": [],
+    "evidence": {
+      "direct_match": true,
+      "semantic": null,
+      "lexical": 0.0,
+      "lexical_used": 0.0,
+      "identifier_coverage": 0.0,
+      "clue_coverage": 0.0,
+      "matched_clues": [],
+      "link_coverage": 0.0,
+      "matched_links": [],
+      "time": 0.0,
+      "importance": 0.0,
+      "agreement_bonus": 0.0,
+      "expansion_bonus": 0.0,
+      "via": null
+    },
+    "shard": "part-0999"
+  },
+  "latest_shards_searched": 1,
+  "latest_shards_pruned": 999,
+  "data": {
+    "shards": 1000,
+    "rows": 10000,
+    "dimension": 32,
+    "rounds": 3000,
+    "max_open": 2,
+    "graph": "flat",
+    "wal_only": true
+  },
+  "cpu_seconds": 385.891,
+  "disk_bytes": 3258395584,
+  "peak_working_set_bytes": 52113408
+}

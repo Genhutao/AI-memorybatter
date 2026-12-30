@@ -1,0 +1,295 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MemoryBatter query",
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "maxLength": 16384
+    },
+    "vector": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "maxItems": 16384
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "clues": {
+      "$ref": "#/$defs/labels"
+    },
+    "related_to": {
+      "$ref": "#/$defs/labels"
+    },
+    "feedback": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "positive": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/key"
+              },
+              "maxItems": 64,
+              "uniqueItems": true
+            },
+            "negative": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/key"
+              },
+              "maxItems": 64,
+              "uniqueItems": true
+            },
+            "positive_weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 8
+            },
+            "negative_weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 8
+            },
+            "infer_clues": {
+              "type": "boolean"
+            },
+            "exclude_examples": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "positive"
+              ],
+              "properties": {
+                "positive": {
+                  "minItems": 1
+                }
+              }
+            },
+            {
+              "required": [
+                "negative"
+              ],
+              "properties": {
+                "negative": {
+                  "minItems": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "filter": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "$ref": "#/$defs/labels"
+        },
+        "exclude_ids": {
+          "$ref": "#/$defs/labels"
+        },
+        "all_clues": {
+          "$ref": "#/$defs/labels"
+        },
+        "any_clues": {
+          "$ref": "#/$defs/labels"
+        },
+        "exclude_clues": {
+          "$ref": "#/$defs/labels"
+        },
+        "all_tags": {
+          "$ref": "#/$defs/labels"
+        },
+        "any_tags": {
+          "$ref": "#/$defs/labels"
+        },
+        "exclude_tags": {
+          "$ref": "#/$defs/labels"
+        },
+        "contains": {
+          "$ref": "#/$defs/labels"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "until": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attrs": {
+          "$ref": "#/$defs/attrs"
+        }
+      },
+      "additionalProperties": false
+    },
+    "near": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "at": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "half_life": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "at",
+            "half_life"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "weights": {
+      "type": "object",
+      "properties": {
+        "semantic": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "lexical": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "clues": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "links": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "time": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "importance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "additionalProperties": false
+    },
+    "fusion": {
+      "enum": [
+        "adaptive",
+        "linear"
+      ]
+    },
+    "mode": {
+      "enum": [
+        "auto",
+        "fast",
+        "exact"
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9999
+    },
+    "min_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "ef": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65536
+    },
+    "candidates": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
+    },
+    "expand": {
+      "type": "boolean"
+    },
+    "explain": {
+      "type": "boolean"
+    },
+    "include_text": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?![\\s\\S]*\\u0000)[\\s\\S]*\\S"
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/key"
+      },
+      "maxItems": 1024
+    },
+    "timestamp": {
+      "type": "integer",
+      "minimum": -9223372036854775808,
+      "maximum": 9223372036854775807
+    },
+    "attrs": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/key"
+      },
+      "maxProperties": 1024,
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 4096,
+        "pattern": "^[^\\u0000]*$"
+      }
+    }
+  }
+}

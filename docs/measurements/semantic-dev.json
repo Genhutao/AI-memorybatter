@@ -1,0 +1,84 @@
+{
+  "split": "dev",
+  "documents": 96,
+  "queries": 96,
+  "model": "Xenova/bge-small-zh-v1.5@75c43b069aac4d136ba6bc1122f995fedcfd2781/model_quantized.onnx",
+  "profiles": {
+    "lexical": {
+      "top1": 42,
+      "top3": 65,
+      "top5": 80,
+      "count": 96,
+      "mrr": 0.592071,
+      "full_ranking": {
+        "p50_us": 33.0,
+        "p95_us": 69.5,
+        "p99_us": 187.4
+      }
+    },
+    "semantic": {
+      "top1": 82,
+      "top3": 94,
+      "top5": 96,
+      "count": 96,
+      "mrr": 0.919618,
+      "full_ranking": {
+        "p50_us": 42.8,
+        "p95_us": 146.2,
+        "p99_us": 253.8
+      }
+    },
+    "linear": {
+      "top1": 83,
+      "top3": 94,
+      "top5": 96,
+      "count": 96,
+      "mrr": 0.925347,
+      "full_ranking": {
+        "p50_us": 61.8,
+        "p95_us": 105.5,
+        "p99_us": 125.3
+      }
+    },
+    "hybrid": {
+      "top1": 84,
+      "top3": 95,
+      "top5": 96,
+      "count": 96,
+      "mrr": 0.929167,
+      "full_ranking": {
+        "p50_us": 62.7,
+        "p95_us": 150.0,
+        "p99_us": 492.1
+      }
+    }
+  },
+  "uncached": {
+    "end_to_end": {
+      "p50_us": 7898.8,
+      "p95_us": 14382.4,
+      "p99_us": 17925.0
+    },
+    "core": {
+      "p50_us": 79.0,
+      "p95_us": 119.0,
+      "p99_us": 647.1
+    },
+    "top1": 82,
+    "top5": 96
+  },
+  "cached": {
+    "end_to_end": {
+      "p50_us": 153.6,
+      "p95_us": 258.1,
+      "p99_us": 665.6
+    },
+    "core": {
+      "p50_us": 39.5,
+      "p95_us": 54.7,
+      "p99_us": 105.5
+    },
+    "top1": 82,
+    "top5": 96
+  }
+}

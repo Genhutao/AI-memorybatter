@@ -1,0 +1,651 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MemoryBatter search-result",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "hits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hit"
+          }
+        },
+        "stats": {
+          "$ref": "#/$defs/local_stats"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "hits",
+        "stats"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "hits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/archive_hit"
+          }
+        },
+        "stats": {
+          "$ref": "#/$defs/archive_stats"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "hits",
+        "stats"
+      ]
+    }
+  ],
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?![\\s\\S]*\\u0000)[\\s\\S]*\\S"
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/key"
+      },
+      "maxItems": 1024
+    },
+    "timestamp": {
+      "type": "integer",
+      "minimum": -9223372036854775808,
+      "maximum": 9223372036854775807
+    },
+    "attrs": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/key"
+      },
+      "maxProperties": 1024,
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 4096,
+        "pattern": "^[^\\u0000]*$"
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "direct_match": {
+          "type": "boolean"
+        },
+        "semantic": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lexical": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lexical_used": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "identifier_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "event_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "clue_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "link_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "time": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "importance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "agreement_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "expansion_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "matched_clues": {
+          "$ref": "#/$defs/labels"
+        },
+        "matched_links": {
+          "$ref": "#/$defs/labels"
+        },
+        "via": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/key"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "direct_match",
+        "semantic",
+        "lexical",
+        "lexical_used",
+        "identifier_coverage",
+        "event_coverage",
+        "clue_coverage",
+        "link_coverage",
+        "time",
+        "importance",
+        "agreement_bonus",
+        "expansion_bonus",
+        "matched_clues",
+        "matched_links",
+        "via"
+      ]
+    },
+    "hit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "timestamp": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "text": {
+          "type": "string"
+        },
+        "clues": {
+          "$ref": "#/$defs/labels"
+        },
+        "tags": {
+          "$ref": "#/$defs/labels"
+        },
+        "links": {
+          "$ref": "#/$defs/labels"
+        },
+        "attrs": {
+          "$ref": "#/$defs/attrs"
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "timestamp",
+        "clues",
+        "tags",
+        "links",
+        "attrs",
+        "score"
+      ]
+    },
+    "archive_hit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "timestamp": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "text": {
+          "type": "string"
+        },
+        "clues": {
+          "$ref": "#/$defs/labels"
+        },
+        "tags": {
+          "$ref": "#/$defs/labels"
+        },
+        "links": {
+          "$ref": "#/$defs/labels"
+        },
+        "attrs": {
+          "$ref": "#/$defs/attrs"
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "shard": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "timestamp",
+        "clues",
+        "tags",
+        "links",
+        "attrs",
+        "score",
+        "shard"
+      ]
+    },
+    "local_stats": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "live": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eligible_scored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expanded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ef_used": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidate_budget": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "plan": {
+          "type": "string"
+        },
+        "exhaustive": {
+          "type": "boolean"
+        },
+        "elapsed_us": {
+          "type": "number",
+          "minimum": 0
+        },
+        "active_weights": {
+          "type": "object",
+          "properties": {
+            "semantic": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "lexical": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "clues": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "links": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "time": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "importance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "semantic",
+            "lexical",
+            "clues",
+            "links",
+            "time",
+            "importance"
+          ]
+        },
+        "feedback": {
+          "type": "object",
+          "properties": {
+            "positive_vectors": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "negative_vectors": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "inferred_clues": {
+              "$ref": "#/$defs/labels"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "positive_vectors",
+            "negative_vectors",
+            "inferred_clues"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "live",
+        "scored",
+        "eligible_scored",
+        "expanded",
+        "ef_used",
+        "candidate_budget",
+        "plan",
+        "exhaustive",
+        "elapsed_us",
+        "active_weights"
+      ]
+    },
+    "shard_stats": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "live": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eligible_scored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expanded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ef_used": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidate_budget": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "plan": {
+          "type": "string"
+        },
+        "exhaustive": {
+          "type": "boolean"
+        },
+        "elapsed_us": {
+          "type": "number",
+          "minimum": 0
+        },
+        "active_weights": {
+          "type": "object",
+          "properties": {
+            "semantic": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "lexical": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "clues": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "links": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "time": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "importance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "semantic",
+            "lexical",
+            "clues",
+            "links",
+            "time",
+            "importance"
+          ]
+        },
+        "feedback": {
+          "type": "object",
+          "properties": {
+            "positive_vectors": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "negative_vectors": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "inferred_clues": {
+              "$ref": "#/$defs/labels"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "positive_vectors",
+            "negative_vectors",
+            "inferred_clues"
+          ]
+        },
+        "cached": {
+          "type": "boolean"
+        },
+        "snapshot_loaded": {
+          "type": "boolean"
+        },
+        "open_us": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "live",
+        "scored",
+        "eligible_scored",
+        "expanded",
+        "ef_used",
+        "candidate_budget",
+        "plan",
+        "exhaustive",
+        "elapsed_us",
+        "active_weights",
+        "cached",
+        "snapshot_loaded",
+        "open_us"
+      ]
+    },
+    "archive_stats": {
+      "type": "object",
+      "properties": {
+        "shards_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "shards_searched": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pruned_by_name": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pruned_by_time": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pruned_by_attrs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pruned_by_labels": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attrs_fallback": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "labels_fallback": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pruned_by_rank": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cold_opens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cache_hits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eligible_scored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expanded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "encode_us": {
+          "type": "number",
+          "minimum": 0
+        },
+        "open_us": {
+          "type": "number",
+          "minimum": 0
+        },
+        "engine_us": {
+          "type": "number",
+          "minimum": 0
+        },
+        "elapsed_us": {
+          "type": "number",
+          "minimum": 0
+        },
+        "route_cached": {
+          "type": "boolean"
+        },
+        "exhaustive": {
+          "type": "boolean"
+        },
+        "plan": {
+          "enum": [
+            "archive",
+            "archive_time"
+          ]
+        },
+        "shards": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/shard_stats"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "shards_total",
+        "shards_searched",
+        "pruned_by_name",
+        "pruned_by_time",
+        "pruned_by_attrs",
+        "pruned_by_labels",
+        "attrs_fallback",
+        "labels_fallback",
+        "pruned_by_rank",
+        "cold_opens",
+        "cache_hits",
+        "scored",
+        "eligible_scored",
+        "expanded",
+        "encode_us",
+        "open_us",
+        "engine_us",
+        "elapsed_us",
+        "route_cached",
+        "exhaustive",
+        "plan",
+        "shards"
+      ]
+    }
+  }
+}

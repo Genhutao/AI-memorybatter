@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MemoryBatter memory",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/key"
+    },
+    "timestamp": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "text": {
+      "type": "string"
+    },
+    "clues": {
+      "$ref": "#/$defs/labels"
+    },
+    "tags": {
+      "$ref": "#/$defs/labels"
+    },
+    "links": {
+      "$ref": "#/$defs/labels"
+    },
+    "attrs": {
+      "$ref": "#/$defs/attrs"
+    },
+    "vector": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "maxItems": 16384
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "importance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?![\\s\\S]*\\u0000)[\\s\\S]*\\S"
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/key"
+      },
+      "maxItems": 1024
+    },
+    "timestamp": {
+      "type": "integer",
+      "minimum": -9223372036854775808,
+      "maximum": 9223372036854775807
+    },
+    "attrs": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/key"
+      },
+      "maxProperties": 1024,
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 4096,
+        "pattern": "^[^\\u0000]*$"
+      }
+    }
+  }
+}
