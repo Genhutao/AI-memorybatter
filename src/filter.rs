@@ -132,6 +132,17 @@ impl Filter {
         for terms in [&mut self.ids, &mut self.exclude_ids, &mut self.contains] {
             prepare_keys(terms, false)?
         }
+        if self.ranges.len() > MAX_FIELDS {
+            return invalid("too many attribute ranges");
+        }
+        for (key, range) in &self.ranges {
+            check_key(key)?;
+            match (range.gte, range.lt) {
+                (None, None) => return invalid("attribute range requires gte or lt"),
+                (Some(lo), Some(hi)) if lo >= hi => return invalid("gte must be less than lt"),
+                _ => {}
+            }
+        }
         check_attrs(&self.attrs)
     }
 }
@@ -203,6 +214,21 @@ impl<'a> Hard<'a> {
             && self.clues.accepts(&r.clues)
             && self.tags.accepts(&r.tags)
             && self.attrs.accepts(&r.attrs)
+            && (f.ranges.is_empty()
+                || f.ranges.iter().all(|(key, range)| {
+                    r.attrs.iter().any(|&term| {
+                        self.index
+                            .attrs
+                            .name(term)
+                            .strip_prefix(key.as_str())
+                            .and_then(|tail| tail.strip_prefix('\0'))
+                            .and_then(|value| value.parse::<i64>().ok())
+                            .is_some_and(|n| {
+                                range.gte.is_none_or(|lo| n >= lo)
+                                    && range.lt.is_none_or(|hi| n < hi)
+                            })
+                    })
+                }))
             && (f.ids.is_empty() || f.ids.binary_search_by(|s| s.as_str().cmp(&r.id)).is_ok())
             && (f.exclude_ids.is_empty()
                 || f.exclude_ids

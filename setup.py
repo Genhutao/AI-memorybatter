@@ -23,6 +23,7 @@ class BuildNative(build_py):
             sys.platform, "libmemorybatter.so"
         )
         shutil.copy2(target / "release" / lib, Path(self.build_lib) / "memorybatter" / lib)
+        shutil.copy2(root / "docs" / "THIRD_PARTY_NOTICES.txt", Path(self.build_lib) / "memorybatter")
 
 
 setup(cmdclass={"build_py": BuildNative}, distclass=NativeDistribution)

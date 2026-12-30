@@ -1,0 +1,8 @@
+-r requirements-encoder.txt
+pillow>=10.4
+onnx>=1.18,<2
+av>=13,<19
+pypdf>=5,<8
+pypdfium2>=4.30,<6
+defusedxml>=0.7
+rapidocr-onnxruntime>=1.4.4,<2

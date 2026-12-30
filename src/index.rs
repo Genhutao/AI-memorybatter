@@ -139,10 +139,11 @@ pub(crate) fn attr_name(k: &str, v: &str) -> String {
 impl Index {
     pub(crate) fn new(dim: usize, graph: GraphConfig) -> Result<Self> {
         if !graph.is_flat()
+            && !graph.is_sq4()
             && (!(2..=64).contains(&graph.m) || !(graph.m..=4096).contains(&graph.ef_construction))
         {
             return invalid(
-                "graph requires 2 <= m <= 64 and m <= ef_construction <= 4096, or both zero for flat",
+                "graph requires 2 <= m <= 64 and m <= ef_construction <= 4096, (0,0) for flat, or (0,4) for SQ4",
             );
         }
         if dim > MAX_DIM {

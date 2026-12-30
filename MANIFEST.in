@@ -1,3 +1,4 @@
 include Cargo.toml Cargo.lock
 recursive-include src *.rs
 include .cargo/config.toml
+include docs/THIRD_PARTY_NOTICES.txt

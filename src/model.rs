@@ -35,6 +35,19 @@ impl GraphConfig {
     pub const fn is_flat(self) -> bool {
         self.m == 0 && self.ef_construction == 0
     }
+
+    /// Four-bit scalar shortlist plus full-precision reranking, without graph edges.
+    /// With m=0 the second configuration field encodes the quantizer bit width.
+    pub const fn sq4() -> Self {
+        Self {
+            m: 0,
+            ef_construction: 4,
+        }
+    }
+
+    pub const fn is_sq4(self) -> bool {
+        self.m == 0 && self.ef_construction == 4
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -90,6 +103,14 @@ pub struct Batch {
     pub delete: Vec<String>,
 }
 
+/// A half-open interval over an attribute containing a signed decimal integer.
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct IntegerRange {
+    pub gte: Option<i64>,
+    pub lt: Option<i64>,
+}
+
 /// Each nonempty field is ANDed with the other fields. 'until' is exclusive.
 #[derive(Clone, Default, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -103,6 +124,7 @@ pub struct Filter {
     pub any_tags: Vec<String>,
     pub exclude_tags: Vec<String>,
     pub attrs: Fields,
+    pub ranges: BTreeMap<String, IntegerRange>,
     pub from: Option<i64>,
     pub until: Option<i64>,
     pub contains: Vec<String>,

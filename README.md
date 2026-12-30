@@ -1,10 +1,48 @@
 # MemoryBatter
 
-本地记忆检索库。Rust 核心支持并发读取、持久化批量写入、向量相似度、中英文词法匹配、线索交集、时间窗口、标签、属性和记忆链接。Python 可选用本地中文 BGE 模型，也可传入自己的向量。整个查询过程无需调用在线服务。
+MemoryBatter 是一个本地记忆检索库。可以用中文找到一张照片、用截图定位视频中的画面，或者在文档、表格、录音和笔记中查找项目线索。Rust 核心支持向量、词法、线索、链接和时间联合排序。Python 提供多格式解析、本地模型和批量导入。查询过程无需调用在线服务。
 
 适合需要同时回答“说了什么、与谁有关、什么时候发生、为什么命中”的本地应用。每条结果包含原始 ID、分数、时间与命中证据，查询统计会说明实际采取的检索路径。先看[实测报告](docs/performance.md)了解微秒级热查询的适用条件、独立问题命中率、分片容量和冷加载开销。
 
-[下载 Windows x64 压缩包与 Python 3.12 安装包](https://github.com/Genhutao/AI-memorybatter/releases/tag/v0.1.0) · [查看查询格式与命中证据](docs/query.md) · [了解千万条归档](docs/performance.md#一千万条实际写入与重开)
+[下载 Windows x64 压缩包与 Python 3.12 安装包](https://github.com/Genhutao/AI-memorybatter/releases/tag/v0.2.0) · [多格式检索](docs/media.md) · [检索参数](docs/query.md) · [性能与容量](docs/performance.md)
+
+## 图片、视频与文件检索
+
+`MediaDB` 是 v0.2.0 新增的文件库。它与原有的 `MemoryDB` 和 `Archive` 共用 Rust 检索引擎，各自使用独立的数据库目录。开启中文搜图要在首次导入时选择 `--vision clip`。不准备模型也可以按颜色、图像布局、文件名、正文、时间和线索搜索。
+
+| 输入 | 可以查什么 | 定位信息 |
+|---|---|---|
+| 照片、手机 HEIC、截图、动图、多页 TIFF | 中文描述、相似图片、颜色、OCR 文字 | 文件、页码或帧时间 |
+| MP4、MOV、MKV、WebM 等视频 | 画面、字幕、屏幕文字、可选语音转写和画面对齐 | 帧号、毫秒位置 |
+| PDF、EPUB、DOCX、PPTX、XLSX 与 OpenDocument | 正文、扫描页、内嵌图片、表格内容 | 页码、章节、段落、幻灯片、工作表和行 |
+| TXT、Markdown、CSV、HTML、JSON、代码 | 文件名、原文、语义、编号 | 行号、片段位置 |
+| WAV、MP3、FLAC 等录音 | SRT、VTT 或本地语音转写 | 片段起止毫秒 |
+
+下面在 Windows x64 的 CPython 3.12 环境安装发布页的 wheel。把 `.\素材` 替换成要检索的本机文件夹。首次准备模型需要联网。后续搜索自动识别建库时的模型设置。
+
+~~~powershell
+python -m pip install ".\memorybatter-0.2.0-cp312-cp312-win_amd64.whl[files,vision,semantic,ocr,heif]"
+python -m memorybatter.prepare_vision
+python -m memorybatter.prepare_encoder
+python -m memorybatter media --db .\media.mbdb ingest .\素材 --vision clip --semantic --ocr --align-captions --checkpoint
+python -m memorybatter media --db .\media.mbdb search "火箭发射的画面" --limit 6 --html .\结果.html
+python -m memorybatter media --db .\media.mbdb search --image .\参考图.jpg --kind video --start-ms 5000
+~~~
+
+使用源码或解压包时，先按下节构建或使用随包动态库，再执行 `python -m pip install -r python/requirements-media.txt` 和 `$env:PYTHONPATH="$PWD\python"` 代替上面的 wheel 安装命令。录音转写依赖单独安装，详见[文件库指南](docs/media.md)。HTML 预览仅在显式指定新文件时生成，包含本机路径和缩略图。
+
+~~~python
+from memorybatter import Encoder, MediaDB, VisionEncoder
+
+with MediaDB("media.mbdb", encoder=Encoder(), vision=VisionEncoder()) as db:
+    results = db.search("演示文稿里的产品截图", kind="slides", group_by_source=True)
+    for hit in results["hits"]:
+        print(hit["source"]["path"], hit["location"], hit["score"])
+~~~
+
+[完整示例](examples/media_demo.py) · [多格式查询 Schema](docs/schemas/media-query.schema.json) · [多格式结果 Schema](docs/schemas/media-result.schema.json) · [多格式实测](docs/media-performance.md)
+
+批量以图搜图可先使用 `db.image_vector(path)` 编码，再调用 `db.search_vectors(vectors, limit=5)`。像素库默认用 SQ4 压缩数据选候选，再按原始浮点余弦复排。开启 `--align-captions` 后，`--image 参考.jpg --contains XZ-97` 能把画面与该时刻的字幕、转写或 OCR 内容联合筛选。视频按间隔与切镜抽帧，短暂出现的内容可能漏检。
 
 ## 在本机运行
 
@@ -15,10 +53,10 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 Get-Content -Encoding utf8 examples/demo.jsonl | .\target\release\mb.exe --dim 3
 ~~~
 
-也可以在 Windows x64 的 CPython 3.12 环境中，从安装包所在目录运行 `python -m pip install .\memorybatter-0.1.0-cp312-cp312-win_amd64.whl`。安装包内含动态库，无需本机编译。只下载了 wheel 且需要中文语义检索时，用下面的命令一次装好额外依赖并准备本地模型。
+也可以在 Windows x64 的 CPython 3.12 环境中，从安装包所在目录运行 `python -m pip install .\memorybatter-0.2.0-cp312-cp312-win_amd64.whl`。安装包内含动态库，无需本机编译。只下载了 wheel 且需要中文语义检索时，用下面的命令一次装好额外依赖并准备本地模型。
 
 ~~~powershell
-python -m pip install ".\memorybatter-0.1.0-cp312-cp312-win_amd64.whl[semantic]"
+python -m pip install ".\memorybatter-0.2.0-cp312-cp312-win_amd64.whl[semantic]"
 python -m memorybatter.prepare_encoder
 python -m memorybatter.prepare_encoder --check
 ~~~
@@ -129,7 +167,7 @@ with MemoryDB("personal.mbdb", encoder=encoder) as db:
 - 热索引常驻内存，单库内部使用 u32 行号。更新产生旧版本，行号上限、物理内存、文本长度、向量维度和图密度都会限制容量。<code>db.stats()</code> 里能查看行数、旧版本和索引字节估计。
 - <code>db.checkpoint()</code> 保存加速下次打开的快照。提交批次时已经写入并同步日志。大量更新或删除后使用 <code>db.compact()</code> 回收旧数据，需预留新旧两份索引的内存和磁盘空间。
 - 对于超过内存的历史库，可用 <code>Archive</code> 按时间或业务域封存多个分片，限制常驻分片数。冷加载和跨片查询会增加延迟。详见[归档与容量](docs/archive.md)。
-- 默认使用 HNSW。小分片和选择性很强的查询也可用 `graph="flat"`，仅保存完整浮点向量，按条件精确打分。对大规模无过滤向量查询，逐条扫描的耗时会随记录数增大。
+- 普通 `MemoryDB` 默认使用 HNSW。小分片和选择性很强的查询也可用 `graph="flat"`，仅保存完整浮点向量，按条件精确打分。`graph="sq4"` 可用四位压缩特征先选候选，再用浮点向量复排。对大规模无过滤向量查询，逐条扫描的耗时会随记录数增大。
 - 热查询、首次语义编码、冷启动和全量扫描要分开计时。硬件负载和数据分布会影响尾延迟。查看[实测与复现](docs/performance.md)了解不同条件下的速度、召回率和内存成本。
 
 ## 用自己的问题校准检索参数
@@ -185,5 +223,7 @@ python tools/generate_schema.py --check
 python tools/evaluate_semantic.py --timing
 python tools/evaluate_mixed.py
 ~~~
+
+多格式的可选集成测试还需要 `python/requirements-media.txt` 中的包和本地模型，完整评测依赖见[多格式实测](docs/media-performance.md)。Windows 原生分发包含[第三方组件声明](docs/THIRD_PARTY_NOTICES.txt)。模型和 Python 可选依赖按需另行安装。
 
 请把数据库放在应用独占的可信目录。文件以明文保存，校验和用于发现意外损坏。多个线程可共享一个句柄，同一目录不支持多个进程同时打开。需要账号隔离或访问授权时，应用层应分库并控制目录权限。

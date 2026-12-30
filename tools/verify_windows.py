@@ -29,7 +29,7 @@ def check_build_paths(data, filename):
                       f"local build path in {filename}")
 
 
-def verify(semantic: bool):
+def verify(semantic: bool, media: bool = False):
     checksums = (DIST / "SHA256SUMS.txt").read_text("ascii").splitlines()
     artifacts = {}
     for line in checksums:
@@ -40,11 +40,13 @@ def verify(semantic: bool):
         artifacts[path.suffix] = path
     check(set(artifacts) == {".whl", ".zip"}, "missing distribution artifact")
     env = os.environ.copy()
-    for name in ("PYTHONPATH", "MEMORYBATTER_LIBRARY", "MEMORYBATTER_MODEL_DIR"):
+    for name in ("PYTHONPATH", "MEMORYBATTER_LIBRARY", "MEMORYBATTER_MODEL_DIR", "MEMORYBATTER_VISION_DIR"):
         env.pop(name, None)
     env["PYTHONUTF8"] = "1"
     if semantic:
         env["MEMORYBATTER_MODEL_DIR"] = str(ROOT / ".models" / "bge-small-zh-v1.5")
+    if media:
+        env["MEMORYBATTER_VISION_DIR"] = str(ROOT / ".models" / "chinese-clip-vit-base-patch16")
     scratch = ROOT / ".bench"
     scratch.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=scratch) as directory:
@@ -65,6 +67,8 @@ def verify(semantic: bool):
         with zipfile.ZipFile(artifacts[".whl"]) as wheel:
             check(wheel.testzip() is None, "corrupt wheel")
             check(wheel.read("memorybatter/memorybatter.dll") == dll, "stale DLL in wheel")
+            check(wheel.read("memorybatter/THIRD_PARTY_NOTICES.txt") ==
+                  (bundle / "docs" / "THIRD_PARTY_NOTICES.txt").read_bytes(), "missing native notices")
             for source in (bundle / "python" / "memorybatter").glob("*.py"):
                 check(wheel.read("memorybatter/" + source.name) == source.read_bytes(),
                       f"stale Python module {source.name}")
@@ -119,6 +123,34 @@ print(mb.__file__)
             answer = json.loads(subprocess.check_output(
                 [*command, "search", question["text"], "--limit", "3"], cwd=temp, env=env))
             check(answer["result"]["hits"][0]["id"] in question["relevant"], "wheel semantic CLI")
+        if media:
+            subprocess.run([sys.executable, "-m", "memorybatter.prepare_vision", "--check"],
+                           cwd=temp, check=True, env=env, stdout=subprocess.PIPE)
+            from PIL import Image
+            album = temp / "album"
+            album.mkdir()
+            for index, color in enumerate(("red", "lime", "blue")):
+                Image.new("RGB", (200, 110), color).save(album / f"p{index}.png")
+            (album / "note.md").write_text("下周五验收项目", encoding="utf-8")
+            media_command = [sys.executable, "-m", "memorybatter", "media", "--db", "assets.mbdb"]
+
+            def call(*args):
+                response = json.loads(subprocess.check_output([*media_command, *args], cwd=temp, env=env))
+                check(response["ok"], "media CLI response")
+                return response["result"]
+
+            loaded = call("ingest", "album", "--vision", "clip", "--clue", "测试", "--checkpoint",
+                          *(["--semantic"] if semantic else []))
+            check(loaded["indexed"] == 4 and loaded["failed"] == 0, "wheel media import")
+            answer = call("search", "蓝色", "--channel", "visual", "--require-clue", "测试",
+                          "--limit", "1", "--html", "out.html")
+            check(answer["hits"][0]["source"]["name"] == "p2.png", "visual query in installed wheel")
+            check("data:image/jpeg;base64," in (temp / "out.html").read_text("utf-8"), "media preview")
+            answer = call("search", "--image", str(album / "p0.png"), "--limit", "1")
+            check(answer["hits"][0]["source"]["name"] == "p0.png", "image query in installed wheel")
+            answer = call("search", "验收项目", "--limit", "1")
+            check(answer["hits"][0]["source"]["name"] == "note.md", "cross-format text retrieval")
+            print("Verified installed media CLI, Chinese CLIP, image search, file filters and HTML output.")
     print("Verified SHA-256, packaged sources, CLI, ZIP examples, isolated wheel and snapshot reopen.",
           "Local semantic encoder verified." if semantic else "")
 
@@ -126,4 +158,6 @@ print(mb.__file__)
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--semantic", action="store_true", help="also use the prepared local Chinese model")
-    verify(parser.parse_args().semantic)
+    parser.add_argument("--media", action="store_true", help="also test Chinese CLIP and local media CLI")
+    options = parser.parse_args()
+    verify(options.semantic, options.media)

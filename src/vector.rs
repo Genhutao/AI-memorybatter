@@ -4,6 +4,7 @@
 //! so missing vectors and large external ids do not consume graph or scratch space.
 //! All graph data is owned by the index. Read-only searches share no mutable state.
 
+mod sq4;
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::cmp::{Ordering, Reverse};
@@ -273,7 +274,7 @@ impl<T> Pages<T> {
     }
 }
 
-/// An append-only HNSW or flat index. Store unit vectors and use unit queries.
+/// An append-only HNSW, flat or SQ4 index. Store unit vectors and use unit queries.
 ///
 /// Document ids must be strictly increasing. An id can be skipped when a document has
 /// no embedding. Build under exclusive access, then search using shared references.
@@ -291,6 +292,9 @@ pub struct VectorIndex {
     // Prefix sums of promoted levels, in units of whole m-slot lists.
     offsets: Vec<u32>,
     entry: u32,
+    // Derived acceleration data. No format change to existing WALs or snapshots.
+    #[serde(skip)]
+    codes: Option<Box<sq4::Codes>>,
 }
 
 impl VectorIndex {
@@ -303,8 +307,8 @@ impl VectorIndex {
     /// With both values zero no graph is built and every vector search is exact.
     pub fn with_params(dim: usize, m: usize, ef_construction: usize) -> Self {
         assert!(
-            (m == 0 && ef_construction == 0) || (2..=MAX_M).contains(&m),
-            "expected m in 2..=64 or a flat index"
+            (m == 0 && matches!(ef_construction, 0 | 4)) || (2..=MAX_M).contains(&m),
+            "expected m in 2..=64, flat (0,0) or SQ4 (0,4)"
         );
         assert!(ef_construction >= m, "ef_construction must be at least m");
         Self {
@@ -317,6 +321,18 @@ impl VectorIndex {
             upper: vec![],
             offsets: vec![0],
             entry: NONE,
+            codes: None,
+        }
+    }
+
+    pub(crate) fn warm_codes(&mut self) {
+        if self.m == 0
+            && self.ef_construction == 4
+            && self.len() >= sq4::TRAIN
+            && self.codes.is_none()
+            && sq4::supported()
+        {
+            self.codes = Some(Box::new(sq4::Codes::build(self)));
         }
     }
 
@@ -346,6 +362,7 @@ impl VectorIndex {
     pub fn estimated_bytes(&self) -> usize {
         self.data.bytes()
             + self.base.bytes()
+            + self.codes.as_ref().map_or(0, |c| c.bytes())
             + (self.ids.capacity() + self.offsets.capacity() + self.upper.capacity())
                 * size_of::<u32>()
     }
@@ -385,6 +402,11 @@ impl VectorIndex {
                 .append_block(row, self.dim)
                 .extend_from_slice(normalized);
             self.ids.push(id);
+            if let Some(codes) = &mut self.codes {
+                codes.push(row as usize, normalized);
+            } else if self.ef_construction == 4 {
+                self.warm_codes();
+            }
             return;
         }
         let height = self.sample_height(row);
@@ -440,7 +462,7 @@ impl VectorIndex {
     /// The conservative crossover depends on vector width and graph fan-out.
     pub fn prefers_exact(&self, k: usize, ef: usize) -> bool {
         if self.m == 0 {
-            return true;
+            return self.codes.is_none() || self.len() <= ef.max(k).saturating_mul(8);
         }
         let factor = match self.dim {
             0..=64 => 6,
@@ -476,6 +498,15 @@ impl VectorIndex {
         if self.prefers_exact(k, ef) {
             return self.exact(normalized, k);
         }
+        if let Some(codes) = &self.codes {
+            let mut rows = codes.shortlist(normalized, self.len(), ef);
+            if !seeds.is_empty() {
+                rows.extend(seeds.iter().filter_map(|&id| self.row_for(id)));
+                rows.sort_unstable();
+                rows.dedup();
+            }
+            return self.rerank(normalized, k, rows);
+        }
         let mut seed = self.score(self.entry, normalized);
         for level in (1..=self.height(self.entry)).rev() {
             seed = self.descend(normalized, seed, level);
@@ -489,6 +520,25 @@ impl VectorIndex {
             }
             self.results(&mut scratch.best, k)
         })
+    }
+
+    pub(crate) fn shortlists(&self, queries: &[(&[f32], usize)]) -> Option<Vec<Vec<u32>>> {
+        self.codes
+            .as_ref()
+            .map(|codes| codes.shortlists(queries, self.len()))
+    }
+
+    pub(crate) fn rerank(&self, normalized: &[f32], k: usize, rows: Vec<u32>) -> Vec<(u32, f32)> {
+        let mut best = BinaryHeap::with_capacity(k);
+        for row in rows {
+            let c = self.score(row, normalized);
+            if best.len() < k {
+                best.push(Reverse(c));
+            } else if c > best.peek().unwrap().0 {
+                *best.peek_mut().unwrap() = Reverse(c);
+            }
+        }
+        self.results(&mut best, k)
     }
 
     /// Exact exhaustive top-k, ordered by decreasing cosine then increasing id.
@@ -765,7 +815,7 @@ impl VectorIndex {
             return false;
         }
         if self.m == 0 {
-            return self.ef_construction == 0
+            return matches!(self.ef_construction, 0 | 4)
                 && self.entry == NONE
                 && self.base.valid_shape(0, 0)
                 && self.upper.is_empty()

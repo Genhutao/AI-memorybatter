@@ -1,0 +1,602 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MemoryBatter media-result",
+  "type": "object",
+  "properties": {
+    "hits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/key"
+          },
+          "timestamp": {
+            "$ref": "#/$defs/timestamp"
+          },
+          "text": {
+            "type": "string"
+          },
+          "clues": {
+            "$ref": "#/$defs/labels"
+          },
+          "tags": {
+            "$ref": "#/$defs/labels"
+          },
+          "links": {
+            "$ref": "#/$defs/labels"
+          },
+          "attrs": {
+            "$ref": "#/$defs/attrs"
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "extension": {
+                "type": "string"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "path",
+              "kind",
+              "name",
+              "extension",
+              "bytes",
+              "sha256"
+            ]
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "origin": {
+                "type": "string"
+              },
+              "member": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string"
+              },
+              "sheet": {
+                "type": "string"
+              },
+              "caption_origin": {
+                "type": "string"
+              },
+              "chapter_file": {
+                "type": "string"
+              },
+              "scene_cut": {
+                "type": "boolean"
+              },
+              "part": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "start_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "char_start": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "char_end": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "subtitle_track": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "last_line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "paragraph": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "slide": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "row": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "cue": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "caption_count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "chapter": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "part",
+              "origin"
+            ]
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "object",
+                "properties": {
+                  "rank": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "score": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "strength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "features": {
+                    "$ref": "#/$defs/evidence"
+                  },
+                  "exact_phrase": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "rank",
+                  "score",
+                  "strength",
+                  "features",
+                  "exact_phrase"
+                ]
+              },
+              "visual": {
+                "type": "object",
+                "properties": {
+                  "rank": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "score": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "strength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "features": {
+                    "$ref": "#/$defs/evidence"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "rank",
+                  "score",
+                  "strength",
+                  "features"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "minProperties": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "timestamp",
+          "clues",
+          "tags",
+          "links",
+          "attrs",
+          "score",
+          "source",
+          "location"
+        ]
+      }
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "enum": [
+            "fusion",
+            "visual",
+            "text"
+          ]
+        },
+        "pool": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "candidate_pool_full": {
+          "type": "boolean"
+        },
+        "grouped": {
+          "type": "boolean"
+        },
+        "exhaustive": {
+          "type": "boolean"
+        },
+        "channels": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "$ref": "#/$defs/local_stats"
+            },
+            "visual": {
+              "$ref": "#/$defs/local_stats"
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "batch_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "cache_hit": {
+          "type": "boolean"
+        },
+        "encode_us": {
+          "type": "number",
+          "minimum": 0
+        },
+        "engine_us": {
+          "type": "number",
+          "minimum": 0
+        },
+        "elapsed_us": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "plan",
+        "pool",
+        "candidate_pool_full",
+        "grouped",
+        "exhaustive",
+        "channels",
+        "encode_us",
+        "engine_us",
+        "elapsed_us"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "hits",
+    "stats"
+  ],
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?![\\s\\S]*\\u0000)[\\s\\S]*\\S"
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/key"
+      },
+      "maxItems": 1024
+    },
+    "timestamp": {
+      "type": "integer",
+      "minimum": -9223372036854775808,
+      "maximum": 9223372036854775807
+    },
+    "attrs": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/key"
+      },
+      "maxProperties": 1024,
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 4096,
+        "pattern": "^[^\\u0000]*$"
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "direct_match": {
+          "type": "boolean"
+        },
+        "semantic": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lexical": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lexical_used": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "identifier_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "event_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "clue_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "link_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "time": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "importance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "agreement_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "expansion_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "matched_clues": {
+          "$ref": "#/$defs/labels"
+        },
+        "matched_links": {
+          "$ref": "#/$defs/labels"
+        },
+        "via": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/key"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "direct_match",
+        "semantic",
+        "lexical",
+        "lexical_used",
+        "identifier_coverage",
+        "event_coverage",
+        "clue_coverage",
+        "link_coverage",
+        "time",
+        "importance",
+        "agreement_bonus",
+        "expansion_bonus",
+        "matched_clues",
+        "matched_links",
+        "via"
+      ]
+    },
+    "local_stats": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "live": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eligible_scored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expanded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ef_used": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidate_budget": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "plan": {
+          "type": "string"
+        },
+        "exhaustive": {
+          "type": "boolean"
+        },
+        "elapsed_us": {
+          "type": "number",
+          "minimum": 0
+        },
+        "active_weights": {
+          "type": "object",
+          "properties": {
+            "semantic": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "lexical": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "clues": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "links": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "time": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            },
+            "importance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000000
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "semantic",
+            "lexical",
+            "clues",
+            "links",
+            "time",
+            "importance"
+          ]
+        },
+        "feedback": {
+          "type": "object",
+          "properties": {
+            "positive_vectors": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "negative_vectors": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "inferred_clues": {
+              "$ref": "#/$defs/labels"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "positive_vectors",
+            "negative_vectors",
+            "inferred_clues"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "live",
+        "scored",
+        "eligible_scored",
+        "expanded",
+        "ef_used",
+        "candidate_budget",
+        "plan",
+        "exhaustive",
+        "elapsed_us",
+        "active_weights"
+      ]
+    }
+  }
+}

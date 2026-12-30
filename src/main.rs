@@ -11,9 +11,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "--db" => path = Some(args.next().ok_or("--db requires a directory")?),
             "--dim" => dim = args.next().ok_or("--dim requires an integer")?.parse()?,
             "--flat" => graph = GraphConfig::flat(),
+            "--sq4" => graph = GraphConfig::sq4(),
             "--help" | "-h" => {
                 println!(
-                    "mb [--db DIRECTORY] [--dim DIMENSION] [--flat]\nRead UTF-8 JSON requests from stdin, one per line. Without --db the database is in memory. --flat stores vectors without a graph."
+                    "mb [--db DIRECTORY] [--dim DIMENSION] [--flat | --sq4]\nRead UTF-8 JSON requests from stdin, one per line. Without --db the database is in memory. --flat uses exhaustive search. --sq4 uses 4-bit shortlisting and f32 reranking."
                 );
                 return Ok(());
             }

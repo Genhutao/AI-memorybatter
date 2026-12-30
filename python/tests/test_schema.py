@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from memorybatter import Archive, MemoryDB
+from memorybatter import Archive, MediaDB, MemoryDB
 
 jsonschema = pytest.importorskip("jsonschema")
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,3 +46,23 @@ def test_schema_refuses_malformed_structures():
                 {"near": {"at": 5, "half_life": -1}}, {"vector": []}):
         assert not query.is_valid(bad)
     assert not result.is_valid({"hits": [{"score": 2}], "stats": {}})
+
+
+def test_media_query_and_response_schema(tmp_path):
+    Image = pytest.importorskip("PIL.Image")
+    query, response = schema("media-query"), schema("media-result")
+    path = tmp_path / "blue.png"
+    Image.new("RGB", (30, 22), "blue").save(path)
+    with MediaDB(cache_bytes=1 << 20) as db:
+        db.index_file(path)
+        response.validate(db.search_vectors([db.image_vector(path)])[0])
+        for options in ({"text": "蓝色", "filter": {"ranges": {"mb.width": {"gte": 30}}}},
+                        {"image": str(path)}, {"channel": "visual", "text": "蓝色"},
+                        {"include_text": False, "explain": False}, {"kind": "video", "start_ms": 3}):
+            query.validate(options)
+            response.validate(db.search(**options))
+            repeated = db.search(**options)
+            assert repeated["stats"]["cache_hit"]
+            response.validate(repeated)
+        assert not query.is_valid({"filter": {"ranges": {"mb.width": {}}}})
+        assert not query.is_valid({"kind": "image", "vector": [1, 2]})

@@ -13,12 +13,17 @@ from .encoder import Encoder
 
 
 def _parser():
-    parser = argparse.ArgumentParser(prog="python -m memorybatter", description=__doc__)
+    parser = argparse.ArgumentParser(prog="python -m memorybatter", description=__doc__,
+                                     epilog="For multimedia search run python -m memorybatter media --help")
     parser.add_argument("--db", type=Path, required=True, help="dedicated database directory")
     kind = parser.add_mutually_exclusive_group()
     kind.add_argument("--dim", type=int, help="size of precomputed vectors, default 0")
     kind.add_argument("--semantic", action="store_true", help="use the prepared local Chinese BGE model")
-    parser.add_argument("--flat", action="store_true", help="store and score vectors without a neighbor graph")
+    graph = parser.add_mutually_exclusive_group()
+    graph.add_argument("--flat", dest="graph", action="store_const", const="flat",
+                       help="score all vectors without a neighbor graph")
+    graph.add_argument("--sq4", dest="graph", action="store_const", const="sq4",
+                       help="4-bit screening with full-precision reranking on AVX2")
     commands = parser.add_subparsers(dest="command", required=True)
     load = commands.add_parser("ingest", help="upsert one record per JSONL line, committing by batch")
     load.add_argument("source", help="UTF-8 JSONL file, or - for stdin")
@@ -79,7 +84,7 @@ def run(args, progress):
             raise FileNotFoundError(args.source)
     model = Encoder() if args.semantic and args.command in ("ingest", "search") else None
     dim = Encoder.dimension if args.semantic else args.dim
-    with MemoryDB(root, dimension=dim, encoder=model, graph="flat" if args.flat else "hnsw") as db:
+    with MemoryDB(root, dimension=dim, encoder=model, graph=args.graph) as db:
         if args.command == "search":
             return db.search(**_query(args))
         if args.command == "stats":
@@ -101,6 +106,10 @@ def run(args, progress):
 
 
 def main(argv=None):
+    actual = sys.argv[1:] if argv is None else argv
+    if actual[:1] == ["media"]:
+        from .media import main as media_main
+        return media_main(actual[1:])
     args = _parser().parse_args(argv)
     progress = {"records": 0, "batches": 0}
     for stream in (sys.stdout, sys.stderr, sys.stdin):

@@ -82,8 +82,10 @@ class MemoryDB:
         if isinstance(graph, str):
             if graph == "flat":
                 opts["graph"] = {"m": 0, "ef_construction": 0}
+            elif graph == "sq4":
+                opts["graph"] = {"m": 0, "ef_construction": 4}
             elif graph != "hnsw":
-                raise MemoryDBError("graph must be 'hnsw', 'flat' or a configuration mapping")
+                raise MemoryDBError("graph must be 'hnsw', 'flat', 'sq4' or a configuration mapping")
         elif graph is not None:
             opts["graph"] = dict(graph)
         self._id = _response(self._lib, self._lib.mb_open(_encode(opts)))

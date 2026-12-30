@@ -125,6 +125,26 @@
         "contains": {
           "$ref": "#/$defs/labels"
         },
+        "ranges": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "maxProperties": 1024,
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "gte": {
+                "$ref": "#/$defs/timestamp"
+              },
+              "lt": {
+                "$ref": "#/$defs/timestamp"
+              }
+            },
+            "additionalProperties": false,
+            "minProperties": 1
+          }
+        },
         "from": {
           "anyOf": [
             {

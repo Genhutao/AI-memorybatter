@@ -63,8 +63,12 @@ def schemas():
     metadata = {"id": ref("key"), "timestamp": ref("timestamp"), "text": string,
                 **fields("clues tags links", ref("labels")), "attrs": ref("attrs")}
     record = obj({**metadata, "vector": vector, "importance": num(0, 1)}, ["id"])
+    interval = obj(fields("gte lt", ref("timestamp")), [])
+    interval["minProperties"] = 1
     hard = obj({**fields("ids exclude_ids all_clues any_clues exclude_clues all_tags any_tags "
                          "exclude_tags contains", ref("labels")),
+                "ranges": {"type": "object", "propertyNames": ref("key"), "maxProperties": 1024,
+                           "additionalProperties": interval},
                 **fields("from until", maybe(ref("timestamp"))), "attrs": ref("attrs")}, [])
     examples = array(ref("key"), maxItems=64, uniqueItems=True)
     feedback = obj({**fields("positive negative", examples),
@@ -104,8 +108,31 @@ def schemas():
                         obj({"hits": array(ref("archive_hit")), "stats": ref("archive_stats")})]}
     result_defs = {**base, "evidence": evidence, "hit": hit, "archive_hit": archive_hit,
                    "local_stats": local, "shard_stats": shard, "archive_stats": archive}
+    source = obj({**fields("id path kind name extension", string), "bytes": integer(),
+                  "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}})
+    locator = obj({**fields("type origin member color sheet caption_origin chapter_file", string), "scene_cut": boolean,
+                   **fields("part frame start_ms end_ms char_start char_end subtitle_track", integer()),
+                   **fields("width height line last_line paragraph page slide row cue caption_count chapter", integer(1))},
+                  ["type", "part", "origin"])
+    strength = {"rank": integer(1), "score": num(0, 1), "strength": num(0, 1),
+                "features": ref("evidence")}
+    contributions = obj({"text": obj({**strength, "exact_phrase": boolean}), "visual": obj(strength)}, [])
+    contributions["minProperties"] = 1
+    media_hit = obj({**metadata, "score": num(0, 1), "source": source, "location": locator,
+                     "evidence": contributions}, optional=("evidence", "text"))
+    media_stats = obj({"plan": {"enum": ["fusion", "visual", "text"]}, "pool": integer(1, 10000),
+                       **fields("candidate_pool_full grouped exhaustive", boolean),
+                       "channels": {**obj(fields("text visual", ref("local_stats")), []), "minProperties": 1},
+                       "batch_size": integer(1, 16), "cache_hit": boolean,
+                       **fields("encode_us engine_us elapsed_us", num())}, optional=("batch_size", "cache_hit"))
+    media_result = obj({"hits": array(media_hit), "stats": media_stats})
+    media_query = obj({**{k: v for k, v in query["properties"].items() if k != "vector"},
+                       **fields("image kind extension source_id", string), "visual_vector": vector,
+                       "channel": {"enum": ["auto", "visual", "text"]}, "group_by_source": boolean,
+                       "pool": integer(1, 10000), **fields("start_ms until_ms", integer())}, [])
     for name, schema, defs in (("memory", record, base), ("query", query, base),
-                               ("search-result", result, result_defs)):
+                               ("search-result", result, result_defs), ("media-query", media_query, base),
+                               ("media-result", media_result, {**base, "evidence": evidence, "local_stats": local})):
         yield name, {"$schema": DRAFT, "title": "MemoryBatter " + name, **schema, "$defs": defs}
 
 
@@ -122,7 +149,7 @@ def main():
             if path.read_text("utf-8") != text:
                 raise SystemExit(f"Out of date: {path}")
         else:
-            path.write_text(text, encoding="utf-8")
+            path.write_text(text, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

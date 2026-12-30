@@ -36,7 +36,7 @@ def package():
                     "--no-index", "-w", str(DIST), "."], cwd=ROOT, check=True, env=env)
     bundle = DIST / "MemoryBatter-Windows-x64.zip"
     members = ["Cargo.lock", "Cargo.toml", "MANIFEST.in", "README.md", "pyproject.toml",
-               "setup.py", ".cargo/config.toml", ".gitignore", ".gitattributes"]
+               "setup.py", ".cargo/config.toml", ".gitignore", ".gitattributes", "docs/THIRD_PARTY_NOTICES.txt"]
     for dirname, extensions in {
         "src": {".rs"}, "tests": {".rs"}, "python": {".py", ".txt"},
         "tools": {".py"}, "data": {".jsonl"}, "docs": {".md", ".json", ".jsonl"},

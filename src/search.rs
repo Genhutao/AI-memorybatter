@@ -501,7 +501,7 @@ impl<'a> Signals<'a> {
 
     /// A pure cosine query can scan vector pages directly without chasing every
     /// record's strings. The extra result detects ties at the page boundary.
-    fn vector_only(&self, needed: usize) -> Option<VectorPlan> {
+    fn vector_spec(&self, needed: usize) -> Option<(&[f32], usize, usize, bool)> {
         let w = self.weight;
         let index = self.index;
         if w.semantic <= 0.0
@@ -517,15 +517,34 @@ impl<'a> Signals<'a> {
         let ann = &index.vectors;
         let exact =
             self.q.mode == Mode::Exact || ann.len() <= EXACT_ROWS || ann.prefers_exact(k, ef);
-        let mut plan = if exact { "vector_exact" } else { "vector_ann" };
+        Some((vector, k, ef, exact))
+    }
+
+    fn vector_only(&self, needed: usize, shortlisted: Option<Vec<u32>>) -> Option<VectorPlan> {
+        let (vector, k, ef, exact) = self.vector_spec(needed)?;
+        let index = self.index;
+        let ann = &index.vectors;
+        let w = self.weight;
+        let mut plan = if exact {
+            "vector_exact"
+        } else if shortlisted.is_some() {
+            "vector_sq4_batch"
+        } else if index.graph.is_sq4() {
+            "vector_sq4"
+        } else {
+            "vector_ann"
+        };
         let mut hits = if exact {
             ann.exact(vector, k)
+        } else if let Some(rows) = shortlisted {
+            ann.rerank(vector, k, rows)
         } else {
             ann.search(vector, k, ef)
         };
         // Low-cosine queries in a small, diffuse cloud have little local graph
         // structure. Spend a bounded sequential scan on ambiguous neighborhoods.
         let ambiguous = !exact
+            && !index.graph.is_sq4()
             && self.q.mode == Mode::Auto
             && ann.len().saturating_mul(index.dim) <= 16_777_216
             && hits.first().is_some_and(|&(_, s)| s < 0.5);
@@ -857,9 +876,70 @@ impl<'a> Signals<'a> {
 }
 
 impl Index {
+    /// Preserve the caller's order and generation, sharing a compressed scan
+    /// only between eligible pure-vector queries. Bound all scratch by a tile.
+    pub(crate) fn search_many(&self, queries: Vec<Query>) -> Result<Vec<SearchResult>> {
+        if !self.graph.is_sq4() || queries.len() < 2 || self.vectors.len() <= EXACT_ROWS {
+            return queries.into_iter().map(|q| self.search(q)).collect();
+        }
+        let mut out = Vec::with_capacity(queries.len());
+        let mut it = queries.into_iter();
+        while it.len() > 0 {
+            let mut batch: Vec<_> = it.by_ref().take(16).collect();
+            let started = Instant::now();
+            for q in &mut batch {
+                q.prepare(self.dim)?;
+            }
+            let mut ready: Vec<_> = (0..batch.len()).map(|_| None).collect();
+            let prep_us = started.elapsed().as_secs_f64() * 1e6 / batch.len() as f64;
+            let shared = Instant::now();
+            let mut requests = Vec::new();
+            let mut slots = Vec::new();
+            for (i, q) in batch.iter().enumerate() {
+                if q.feedback.is_some()
+                    || q.vector.is_none()
+                    || !q.text.is_empty()
+                    || q.mode == Mode::Exact
+                    || q.filter != Filter::default()
+                {
+                    continue;
+                }
+                let signals = Signals::new(self, q)?;
+                if let Some((_, _, ef, false)) = signals.vector_spec(q.limit + q.offset) {
+                    requests.push((q.vector.as_deref().unwrap(), ef));
+                    slots.push(i);
+                }
+            }
+            let mut shared_us = 0.;
+            if requests.len() > 1
+                && let Some(rows) = self.vectors.shortlists(&requests)
+            {
+                for (slot, ids) in slots.into_iter().zip(rows) {
+                    ready[slot] = Some(ids);
+                }
+                shared_us = shared.elapsed().as_secs_f64() * 1e6 / requests.len() as f64;
+            }
+            for (q, rows) in batch.into_iter().zip(ready) {
+                let cost = prep_us + if rows.is_some() { shared_us } else { 0. };
+                out.push(self.prepared_search(q, rows, Instant::now(), cost)?);
+            }
+        }
+        Ok(out)
+    }
+
     pub(crate) fn search(&self, mut q: Query) -> Result<SearchResult> {
         let start = Instant::now();
         q.prepare(self.dim)?;
+        self.prepared_search(q, None, start, 0.)
+    }
+
+    fn prepared_search(
+        &self,
+        mut q: Query,
+        shortlisted: Option<Vec<u32>>,
+        start: Instant,
+        share_us: f64,
+    ) -> Result<SearchResult> {
         let feedback = self.apply_feedback(&mut q)?;
         let signals = Signals::new(self, &q)?;
         let hard = Hard::new(self, &q.filter);
@@ -918,7 +998,7 @@ impl Index {
         };
         if hard.empty() || self.live.is_empty() {
             stats.plan = "empty".into();
-        } else if let Some(plan) = signals.vector_only(needed) {
+        } else if let Some(plan) = signals.vector_only(needed, shortlisted) {
             stats.plan = plan.name.into();
             stats.exhaustive = plan.exhaustive;
             if !plan.exhaustive || plan.name == "vector_rescan" {
@@ -1071,7 +1151,7 @@ impl Index {
             .take(q.limit)
             .map(|r| signals.hit(r, extra.get(&r.row).map(|v| v.1)))
             .collect();
-        stats.elapsed_us = start.elapsed().as_secs_f64() * 1e6;
+        stats.elapsed_us = share_us + start.elapsed().as_secs_f64() * 1e6;
         Ok(SearchResult { hits, stats })
     }
 }

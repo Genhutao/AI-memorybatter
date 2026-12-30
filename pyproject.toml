@@ -4,12 +4,25 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "memorybatter"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local structured hybrid memory retrieval in Rust with a Python interface"
 requires-python = ">=3.10"
 
+[project.scripts]
+memorybatter = "memorybatter.__main__:main"
+memorybatter-media = "memorybatter.media:main"
+
+[project.urls]
+Repository = "https://github.com/Genhutao/AI-memorybatter"
+Documentation = "https://github.com/Genhutao/AI-memorybatter/blob/main/README.md"
+
 [project.optional-dependencies]
 semantic = ["numpy>=1.26,<3", "onnxruntime>=1.19,<2", "tokenizers>=0.20,<1"]
+vision = ["numpy>=1.26,<3", "onnxruntime>=1.19,<2", "tokenizers>=0.20,<1", "pillow>=10.4", "onnx>=1.18,<2"]
+files = ["pillow>=10.4", "av>=13,<19", "pypdf>=5,<8", "pypdfium2>=4.30,<6", "defusedxml>=0.7"]
+heif = ["pillow-heif>=0.22,<2"]
+ocr = ["rapidocr-onnxruntime>=1.4.4,<2", "pillow>=10.4"]
+speech = ["av>=13,<19", "openai-whisper>=20250625", "torch>=2.6"]
 
 [tool.setuptools.packages.find]
 where = ["python"]

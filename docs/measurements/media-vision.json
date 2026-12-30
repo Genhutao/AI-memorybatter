@@ -1,0 +1,358 @@
+{
+  "model": "Xenova/chinese-clip-vit-base-patch16@f26904860903e70e050b8f48255e5f48401816e9/model_quantized.onnx:rgb224-v1",
+  "split": true,
+  "sample_package": "0.26.0",
+  "images": 16,
+  "rounds": 20,
+  "graph": "hnsw",
+  "query_limit": 5,
+  "ingest_seconds": 45.907,
+  "visual_dimension": 527,
+  "description": {
+    "count": 32,
+    "top1": 32,
+    "top3": 32,
+    "top5": 32,
+    "mrr": 1.0
+  },
+  "image_query": {
+    "count": 16,
+    "top1": 16,
+    "top3": 16,
+    "top5": 16,
+    "mrr": 1.0
+  },
+  "per_query": [
+    {
+      "query": "一位宇航员",
+      "target": "astronaut.png",
+      "rank": 1,
+      "first": "astronaut.png"
+    },
+    {
+      "query": "身穿航天服的女士",
+      "target": "astronaut.png",
+      "rank": 1,
+      "first": "astronaut.png"
+    },
+    {
+      "query": "一只猫",
+      "target": "chelsea.png",
+      "rank": 1,
+      "first": "chelsea.png"
+    },
+    {
+      "query": "小猫的眼睛和胡须",
+      "target": "chelsea.png",
+      "rank": 1,
+      "first": "chelsea.png"
+    },
+    {
+      "query": "一杯咖啡",
+      "target": "coffee.png",
+      "rank": 1,
+      "first": "coffee.png"
+    },
+    {
+      "query": "杯子放在碟子上",
+      "target": "coffee.png",
+      "rank": 1,
+      "first": "coffee.png"
+    },
+    {
+      "query": "火箭发射",
+      "target": "rocket.jpg",
+      "rank": 1,
+      "first": "rocket.jpg"
+    },
+    {
+      "query": "发射台上空的飞行器",
+      "target": "rocket.jpg",
+      "rank": 1,
+      "first": "rocket.jpg"
+    },
+    {
+      "query": "马的剪影",
+      "target": "horse.png",
+      "rank": 1,
+      "first": "horse.png"
+    },
+    {
+      "query": "奔跑的马匹",
+      "target": "horse.png",
+      "rank": 1,
+      "first": "horse.png"
+    },
+    {
+      "query": "许多硬币",
+      "target": "coins.png",
+      "rank": 1,
+      "first": "coins.png"
+    },
+    {
+      "query": "一排排圆形的金属钱币",
+      "target": "coins.png",
+      "rank": 1,
+      "first": "coins.png"
+    },
+    {
+      "query": "摄影师和照相机",
+      "target": "camera.png",
+      "rank": 1,
+      "first": "camera.png"
+    },
+    {
+      "query": "有人在操作三脚架上的设备",
+      "target": "camera.png",
+      "rank": 1,
+      "first": "camera.png"
+    },
+    {
+      "query": "模糊的时钟",
+      "target": "clock_motion.png",
+      "rank": 1,
+      "first": "clock_motion.png"
+    },
+    {
+      "query": "钟表上的指针",
+      "target": "clock_motion.png",
+      "rank": 1,
+      "first": "clock_motion.png"
+    },
+    {
+      "query": "深空中的星系",
+      "target": "hubble_deep_field.jpg",
+      "rank": 1,
+      "first": "hubble_deep_field.jpg"
+    },
+    {
+      "query": "密密麻麻的星空",
+      "target": "hubble_deep_field.jpg",
+      "rank": 1,
+      "first": "hubble_deep_field.jpg"
+    },
+    {
+      "query": "月球表面",
+      "target": "moon.png",
+      "rank": 1,
+      "first": "moon.png"
+    },
+    {
+      "query": "月亮上大大小小的环形山",
+      "target": "moon.png",
+      "rank": 1,
+      "first": "moon.png"
+    },
+    {
+      "query": "一辆摩托车",
+      "target": "motorcycle_left.png",
+      "rank": 1,
+      "first": "motorcycle_left.png"
+    },
+    {
+      "query": "停放的两轮机车",
+      "target": "motorcycle_left.png",
+      "rank": 1,
+      "first": "motorcycle_left.png"
+    },
+    {
+      "query": "砖墙",
+      "target": "brick.png",
+      "rank": 1,
+      "first": "brick.png"
+    },
+    {
+      "query": "层层堆叠的长方形砖块",
+      "target": "brick.png",
+      "rank": 1,
+      "first": "brick.png"
+    },
+    {
+      "query": "地上的草",
+      "target": "grass.png",
+      "rank": 1,
+      "first": "grass.png"
+    },
+    {
+      "query": "草坪的纹理",
+      "target": "grass.png",
+      "rank": 1,
+      "first": "grass.png"
+    },
+    {
+      "query": "碎石子",
+      "target": "gravel.png",
+      "rank": 1,
+      "first": "gravel.png"
+    },
+    {
+      "query": "地面上很多小石头",
+      "target": "gravel.png",
+      "rank": 1,
+      "first": "gravel.png"
+    },
+    {
+      "query": "棋盘",
+      "target": "chessboard_RGB.png",
+      "rank": 1,
+      "first": "chessboard_RGB.png"
+    },
+    {
+      "query": "黑白相间的正方形格子",
+      "target": "chessboard_RGB.png",
+      "rank": 1,
+      "first": "chessboard_RGB.png"
+    },
+    {
+      "query": "一页英文文字",
+      "target": "page.png",
+      "rank": 1,
+      "first": "page.png"
+    },
+    {
+      "query": "纸张上的印刷体",
+      "target": "page.png",
+      "rank": 1,
+      "first": "page.png"
+    }
+  ],
+  "image_ranks": {
+    "astronaut.png": 1,
+    "chelsea.png": 1,
+    "coffee.png": 1,
+    "rocket.jpg": 1,
+    "horse.png": 1,
+    "coins.png": 1,
+    "camera.png": 1,
+    "clock_motion.png": 1,
+    "hubble_deep_field.jpg": 1,
+    "moon.png": 1,
+    "motorcycle_left.png": 1,
+    "brick.png": 1,
+    "grass.png": 1,
+    "gravel.png": 1,
+    "chessboard_RGB.png": 1,
+    "page.png": 1
+  },
+  "timings": {
+    "uncached_text": {
+      "system_cpu_percent": 100.0,
+      "end_to_end": {
+        "samples": 32,
+        "p50_us": 19140.2,
+        "p95_us": 29805.6,
+        "p99_us": 32775.0
+      },
+      "native": {
+        "samples": 32,
+        "p50_us": 54.0,
+        "p95_us": 87.5,
+        "p99_us": 235.7
+      }
+    },
+    "cached_text": {
+      "system_cpu_percent": 100.0,
+      "end_to_end": {
+        "samples": 640,
+        "p50_us": 253.2,
+        "p95_us": 336.4,
+        "p99_us": 488.2
+      },
+      "native": {
+        "samples": 640,
+        "p50_us": 20.9,
+        "p95_us": 49.6,
+        "p99_us": 79.8
+      }
+    },
+    "precomputed_image": {
+      "system_cpu_percent": 100.0,
+      "end_to_end": {
+        "samples": 320,
+        "p50_us": 206.5,
+        "p95_us": 342.4,
+        "p99_us": 614.1
+      },
+      "native": {
+        "samples": 320,
+        "p50_us": 19.7,
+        "p95_us": 50.3,
+        "p99_us": 121.9
+      }
+    }
+  },
+  "video": {
+    "pyav": "17.0.0",
+    "codec": "mpeg4",
+    "files": 4,
+    "scenes_per_file": 4,
+    "sample_interval_ms": 1000,
+    "sampled_frames": 16,
+    "description": {
+      "count": 32,
+      "top1": 30,
+      "top3": 31,
+      "top5": 32,
+      "mrr": 0.96094
+    },
+    "image_query": {
+      "count": 16,
+      "top1": 16,
+      "top3": 16,
+      "top5": 16,
+      "mrr": 1.0
+    },
+    "description_ranks": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      4,
+      1,
+      1,
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "image_ranks": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  }
+}

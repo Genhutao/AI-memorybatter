@@ -17,6 +17,9 @@ __pycache__/
 *.dylib
 *.exe
 *.onnx
+*.pt
+*.safetensors
+*.onnx.data
 .env
 .env.*
 !*.env.example

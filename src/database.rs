@@ -35,7 +35,8 @@ impl Database {
         dimension: usize,
         graph: GraphConfig,
     ) -> Result<Self> {
-        let (journal, index) = Journal::open(path.as_ref(), dimension, graph)?;
+        let (journal, mut index) = Journal::open(path.as_ref(), dimension, graph)?;
+        index.vectors.warm_codes();
         Ok(Self {
             state: RwLock::new(State {
                 index,
@@ -83,11 +84,7 @@ impl Database {
     }
     /// Evaluate all queries against the same generation.
     pub fn search_many(&self, queries: Vec<Query>) -> Result<Vec<SearchResult>> {
-        let state = self.state.read();
-        queries
-            .into_iter()
-            .map(|query| state.index.search(query))
-            .collect()
+        self.state.read().index.search_many(queries)
     }
     pub fn stats(&self) -> Stats {
         let state = self.state.read();

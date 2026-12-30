@@ -1,0 +1,52 @@
+{
+  "files": 200,
+  "pages_per_file": 500,
+  "pages": 100000,
+  "pillow": "13.0.0",
+  "seed": 46177,
+  "queries": 128,
+  "rounds": 5,
+  "visual_dimension": 207,
+  "graph": {
+    "m": 16,
+    "ef_construction": 100
+  },
+  "build_and_checkpoint_seconds": 903.978,
+  "reopen_seconds": 1.475,
+  "index_bytes": 338888120,
+  "peak_working_set_bytes": 229679104,
+  "measurements": {
+    "all": {
+      "end_to_end": {
+        "samples": 640,
+        "p50_us": 846.6,
+        "p95_us": 3662.8,
+        "p99_us": 14476.7
+      },
+      "native": {
+        "samples": 640,
+        "p50_us": 544.6,
+        "p95_us": 2136.2,
+        "p99_us": 9718.1
+      },
+      "recall_at_5": 0.7171875,
+      "top1_source_page": 1.0
+    },
+    "file_and_page_range": {
+      "end_to_end": {
+        "samples": 640,
+        "p50_us": 295.8,
+        "p95_us": 906.8,
+        "p99_us": 4316.3
+      },
+      "native": {
+        "samples": 640,
+        "p50_us": 87.9,
+        "p95_us": 185.4,
+        "p99_us": 826.5
+      },
+      "recall_at_5": 1.0,
+      "top1_source_page": 1.0
+    }
+  }
+}

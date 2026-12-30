@@ -11,8 +11,14 @@ from urllib.request import Request, urlopen
 from .encoder import FILES, REVISION, model_directory, valid_file
 
 
-def fetch(path: Path, source: str, size: int, digest: str) -> None:
-    url = f"https://huggingface.co/Xenova/bge-small-zh-v1.5/resolve/{REVISION}/{source}"
+def fetch(path: Path, source: str, size: int, digest: str, *,
+          model="Xenova/bge-small-zh-v1.5", revision=REVISION) -> None:
+    url = f"https://huggingface.co/{model}/resolve/{revision}/{source}"
+    download_verified(path, url, size, digest)
+
+
+def download_verified(path: Path, url: str, size: int, digest: str) -> None:
+    source = path.name
     request = Request(url, headers={"User-Agent": "MemoryBatter-Encoder-Setup/1"})
     # Never replace an existing file with a partial or unverified download.
     with NamedTemporaryFile(dir=path.parent, delete=False, suffix=".part") as stream:

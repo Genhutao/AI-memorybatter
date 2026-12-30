@@ -191,3 +191,163 @@ fn seeded_traversal_respects_sparse_ids_and_cosine() {
         idx.search(&query, 5, 5)
     );
 }
+
+#[test]
+fn sq4_reranks_full_precision_rows_and_merges_sparse_seeds() {
+    let mut index = VectorIndex::with_params(207, 0, 4);
+    for row in 0..4099 {
+        index.insert(row * 7, &vector(u64::from(row), 207));
+    }
+    assert!(index.is_valid());
+    let mut recalled = 0;
+    for seed in 0..32 {
+        let q = vector(20000 + seed, 207);
+        let truth = index.exact(&q, 10);
+        let actual = index.search(&q, 10, 128);
+        assert_eq!(actual.len(), 10);
+        for &(id, score) in &actual {
+            assert_eq!(score, dot(&q, index.get(id).unwrap()));
+            recalled += usize::from(truth.contains(&(id, score)));
+        }
+        let mut seeds: Vec<_> = truth.iter().map(|item| item.0).collect();
+        seeds.extend([0, 1, 1, u32::MAX]);
+        assert_eq!(index.search_with_seeds(&q, 10, 1, &seeds), truth);
+    }
+    assert!(recalled >= 317, "recall {recalled}/320");
+    let q = vector(3314, 207);
+    assert_eq!(index.search(&q, 1, 12)[0].0, 3314 * 7);
+    assert_eq!(index.search(&q, 5000, 3), index.exact(&q, 5000));
+    assert!(index.search(&q, 0, 0).is_empty());
+}
+
+#[test]
+fn sq4_batches_preserve_single_query_scores_order_and_filters() {
+    use memorybatter::{Batch, Database, Filter, GraphConfig, Memory, Mode, Query};
+    let db = Database::in_memory_with_graph(207, GraphConfig::sq4()).unwrap();
+    db.apply(Batch {
+        upsert: (0..4703)
+            .map(|i| Memory {
+                vector: Some(vector(i, 207)),
+                ..Memory::new(i.to_string(), "", i as i64)
+            })
+            .collect(),
+        delete: vec![],
+    })
+    .unwrap();
+    let mut queries: Vec<_> = (0..39)
+        .map(|i| Query {
+            vector: Some(vector(12000 + i, 207)),
+            limit: (i % 7 + 1) as usize,
+            offset: i as usize % 4,
+            ef: 64 + i as usize * 2,
+            ..Default::default()
+        })
+        .collect();
+    queries[1].mode = Mode::Exact;
+    queries[2].filter = Filter {
+        from: Some(4635),
+        ..Default::default()
+    };
+    queries[3] = Query::default();
+    queries[4].ef = 10000;
+    queries[5].clues = vec!["ambient".into()];
+    let many = db.search_many(queries.clone()).unwrap();
+    assert_eq!(many.len(), queries.len());
+    for (i, (query, item)) in queries.iter().zip(many).enumerate() {
+        let single = db.search(query.clone()).unwrap();
+        assert_eq!(
+            serde_json::to_value(&item.hits).unwrap(),
+            serde_json::to_value(&single.hits).unwrap(),
+            "query {i}"
+        );
+        if single.stats.plan == "vector_sq4" {
+            assert_eq!(item.stats.plan, "vector_sq4_batch");
+        } else {
+            assert_eq!(item.stats.plan, single.stats.plan);
+        }
+        assert_eq!(item.stats.ef_used, single.stats.ef_used);
+    }
+    queries[19].vector = Some(vec![0.; 207]);
+    assert!(db.search_many(queries).is_err());
+    assert!(db.search_many(vec![]).unwrap().is_empty());
+}
+
+#[test]
+fn sq4_handles_zero_residuals_and_stable_ties() {
+    let mut index = VectorIndex::with_params(3, 0, 4);
+    for i in 0..2101 {
+        index.insert(i, &[1., 0., 0.]);
+    }
+    index.insert(2101, &[0., 1., 0.]);
+    for query in [[1., 0., 0.], [0., 1., 0.], [-1., 0., 0.], [0., 0., 1.]] {
+        assert_eq!(index.search(&query, 10, 32), index.exact(&query, 10));
+    }
+}
+
+#[test]
+fn sq4_rebuilds_after_checkpoint_wal_replay_and_compaction() {
+    use memorybatter::{Batch, Database, Filter, GraphConfig, Memory, Query};
+    let dir = tempfile::tempdir().unwrap();
+    let open = || Database::open_with_graph(dir.path(), 33, GraphConfig::sq4()).unwrap();
+    let record = |i: u32| Memory {
+        vector: Some(vector(u64::from(i), 33)),
+        tags: vec![(i % 5).to_string()],
+        ..Memory::new(i.to_string(), "", i.into())
+    };
+    let query = |i| Query {
+        vector: Some(vector(i, 33)),
+        limit: 5,
+        ..Default::default()
+    };
+    let ordered = |db: &Database, i| {
+        db.search(query(i))
+            .unwrap()
+            .hits
+            .into_iter()
+            .map(|hit| (hit.id, hit.score))
+            .collect::<Vec<_>>()
+    };
+    let db = open();
+    db.apply(Batch {
+        upsert: (0..3099).map(record).collect(),
+        delete: vec![],
+    })
+    .unwrap();
+    db.checkpoint().unwrap();
+    let expected = ordered(&db, 2201);
+    assert_eq!(expected[0].0, "2201");
+    drop(db);
+    let db = open();
+    assert!(db.stats().snapshot_loaded);
+    assert_eq!(ordered(&db, 2201), expected);
+    #[cfg(target_arch = "x86_64")]
+    if is_x86_feature_detected!("avx2") {
+        assert_eq!(db.search(query(2201)).unwrap().stats.plan, "vector_sq4");
+    }
+    db.upsert(record(3200)).unwrap();
+    db.delete("2201").unwrap();
+    let expected = ordered(&db, 3200);
+    assert_eq!(expected[0].0, "3200");
+    drop(db);
+    let db = open();
+    assert!(db.stats().snapshot_loaded);
+    assert_eq!(ordered(&db, 3200), expected);
+    assert!(ordered(&db, 2201).iter().all(|(id, _)| id != "2201"));
+    db.compact().unwrap();
+    db.checkpoint().unwrap();
+    drop(db);
+    let db = open();
+    assert_eq!(db.stats().tombstones, 0);
+    assert_eq!(ordered(&db, 3200)[0].0, "3200");
+    let result = db
+        .search(Query {
+            filter: Filter {
+                all_tags: vec!["2".into()],
+                ..Default::default()
+            },
+            ..query(3200)
+        })
+        .unwrap();
+    assert_eq!(result.hits.len(), 5);
+    assert!(result.hits.iter().all(|h| h.tags == ["2"]));
+}
