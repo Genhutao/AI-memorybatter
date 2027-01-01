@@ -16,10 +16,10 @@ __MediaDB__ 使用独立目录管理图片、视频、音频和文档。原始�
 | 截图、视频、图片和无文本 PDF 页的文字 | `ocr` | 导入时 `ocr=True` 或 `--ocr` |
 | 音视频没有字幕时的本地转写 | `speech` | 导入时 `transcriber=WhisperTranscriber()` 或 `--speech base` |
 
-可选依赖按需组合。Windows x64 CPython 3.12 可以下载[发布页](https://github.com/Genhutao/AI-memorybatter/releases/tag/v0.2.0)中的 wheel，安装时在文件名后加方括号，例如以下命令。
+可选依赖按需组合。Windows x64 CPython 3.12 可以下载[发布页](https://github.com/Genhutao/AI-memorybatter/releases/tag/v0.2.1)中的 wheel，安装时在文件名后加方括号，例如以下命令。
 
 ~~~powershell
-python -m pip install ".\memorybatter-0.2.0-cp312-cp312-win_amd64.whl[files,vision,semantic,ocr,heif]"
+python -m pip install ".\memorybatter-0.2.1-cp312-cp312-win_amd64.whl[files,vision,semantic,ocr,heif]"
 ~~~
 
 源码用户在项目根目录执行以下命令。Windows 预编译 ZIP 已含动态库，可以跳过第一行。
@@ -158,7 +158,7 @@ python -m memorybatter media --db .\clips.mbdb search "绿色" --channel visual 
 有同名字幕时，目录导入优先使用 SRT，其次是 VTT。单文件可通过 `subtitles=` 或 `--subtitles` 指定。已有字幕时不重复调用语音识别。不带字幕的录音需要语音模型或自定义转写器。
 
 ~~~powershell
-python -m pip install ".\memorybatter-0.2.0-cp312-cp312-win_amd64.whl[speech]"
+python -m pip install ".\memorybatter-0.2.1-cp312-cp312-win_amd64.whl[speech]"
 python -m memorybatter.prepare_speech --model base
 python -m memorybatter.prepare_speech --model base --check
 python -m memorybatter media --db .\assets.mbdb ingest .\会议.wav --speech base --language zh

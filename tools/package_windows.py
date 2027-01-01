@@ -35,7 +35,7 @@ def package():
     subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation",
                     "--no-index", "-w", str(DIST), "."], cwd=ROOT, check=True, env=env)
     bundle = DIST / "MemoryBatter-Windows-x64.zip"
-    members = ["Cargo.lock", "Cargo.toml", "MANIFEST.in", "README.md", "pyproject.toml",
+    members = ["Cargo.lock", "Cargo.toml", "LICENSE", "MANIFEST.in", "README.md", "pyproject.toml",
                "setup.py", ".cargo/config.toml", ".gitignore", ".gitattributes", "docs/THIRD_PARTY_NOTICES.txt"]
     for dirname, extensions in {
         "src": {".rs"}, "tests": {".rs"}, "python": {".py", ".txt"},

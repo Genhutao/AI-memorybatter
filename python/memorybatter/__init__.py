@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Local hybrid retrieval. The default client needs no third-party Python packages."""
 from .client import MemoryDB, MemoryDBError
 from .encoder import Encoder
@@ -10,4 +11,4 @@ from .speech import WhisperTranscriber
 
 __all__ = ["Archive", "Encoder", "MemoryDB", "MemoryDBError", "MediaDB", "VisionEncoder",
            "OCR", "WhisperTranscriber", "calibrate", "fit_ranking"]
-__version__ = "0.2.0"
+__version__ = "0.2.1"

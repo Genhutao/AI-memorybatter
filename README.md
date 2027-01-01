@@ -4,7 +4,7 @@ MemoryBatter 是一个本地记忆检索库。可以用中文找到一张照片�
 
 适合需要同时回答“说了什么、与谁有关、什么时候发生、为什么命中”的本地应用。每条结果包含原始 ID、分数、时间与命中证据，查询统计会说明实际采取的检索路径。先看[实测报告](docs/performance.md)了解微秒级热查询的适用条件、独立问题命中率、分片容量和冷加载开销。
 
-[下载 Windows x64 压缩包与 Python 3.12 安装包](https://github.com/Genhutao/AI-memorybatter/releases/tag/v0.2.0) · [多格式检索](docs/media.md) · [检索参数](docs/query.md) · [性能与容量](docs/performance.md)
+[下载 Windows x64 压缩包与 Python 3.12 安装包](https://github.com/Genhutao/AI-memorybatter/releases/tag/v0.2.1) · [多格式检索](docs/media.md) · [检索参数](docs/query.md) · [性能与容量](docs/performance.md) · [GPL-3.0-only](LICENSE)
 
 ## 图片、视频与文件检索
 
@@ -21,7 +21,7 @@ MemoryBatter 是一个本地记忆检索库。可以用中文找到一张照片�
 下面在 Windows x64 的 CPython 3.12 环境安装发布页的 wheel。把 `.\素材` 替换成要检索的本机文件夹。首次准备模型需要联网。后续搜索自动识别建库时的模型设置。
 
 ~~~powershell
-python -m pip install ".\memorybatter-0.2.0-cp312-cp312-win_amd64.whl[files,vision,semantic,ocr,heif]"
+python -m pip install ".\memorybatter-0.2.1-cp312-cp312-win_amd64.whl[files,vision,semantic,ocr,heif]"
 python -m memorybatter.prepare_vision
 python -m memorybatter.prepare_encoder
 python -m memorybatter media --db .\media.mbdb ingest .\素材 --vision clip --semantic --ocr --align-captions --checkpoint
@@ -53,10 +53,10 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 Get-Content -Encoding utf8 examples/demo.jsonl | .\target\release\mb.exe --dim 3
 ~~~
 
-也可以在 Windows x64 的 CPython 3.12 环境中，从安装包所在目录运行 `python -m pip install .\memorybatter-0.2.0-cp312-cp312-win_amd64.whl`。安装包内含动态库，无需本机编译。只下载了 wheel 且需要中文语义检索时，用下面的命令一次装好额外依赖并准备本地模型。
+也可以在 Windows x64 的 CPython 3.12 环境中，从安装包所在目录运行 `python -m pip install .\memorybatter-0.2.1-cp312-cp312-win_amd64.whl`。安装包内含动态库，无需本机编译。只下载了 wheel 且需要中文语义检索时，用下面的命令一次装好额外依赖并准备本地模型。
 
 ~~~powershell
-python -m pip install ".\memorybatter-0.2.0-cp312-cp312-win_amd64.whl[semantic]"
+python -m pip install ".\memorybatter-0.2.1-cp312-cp312-win_amd64.whl[semantic]"
 python -m memorybatter.prepare_encoder
 python -m memorybatter.prepare_encoder --check
 ~~~
@@ -227,3 +227,9 @@ python tools/evaluate_mixed.py
 多格式的可选集成测试还需要 `python/requirements-media.txt` 中的包和本地模型，完整评测依赖见[多格式实测](docs/media-performance.md)。Windows 原生分发包含[第三方组件声明](docs/THIRD_PARTY_NOTICES.txt)。模型和 Python 可选依赖按需另行安装。
 
 请把数据库放在应用独占的可信目录。文件以明文保存，校验和用于发现意外损坏。多个线程可共享一个句柄，同一目录不支持多个进程同时打开。需要账号隔离或访问授权时，应用层应分库并控制目录权限。
+
+## 许可证
+
+MemoryBatter 的原创代码采用 [GNU 通用公共许可证第 3 版](LICENSE)，仅限第 3 版（[GPL-3.0-only](https://spdx.org/licenses/GPL-3.0-only.html)）。本项目未授权自动适用后续版本。
+
+可在[发布页](https://github.com/Genhutao/AI-memorybatter/releases)按版本获取对应源码。Windows 压缩包内含源码和构建脚本，Python wheel 的元数据提供对应版本的源码链接。随包分发的第三方组件保留[各自的许可声明](docs/THIRD_PARTY_NOTICES.txt)。另行下载的模型和依赖适用各自的许可条款。

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from email.parser import BytesParser
 import hashlib
 import json
 import os
@@ -61,11 +62,21 @@ def verify(semantic: bool, media: bool = False):
                 check(z.read(name) == (ROOT.joinpath(*path.parts[1:])).read_bytes(), f"stale ZIP member {name}")
             z.extractall(temp)
         bundle = temp / "MemoryBatter"
+        license_text = (ROOT / "LICENSE").read_bytes()
+        check((bundle / "LICENSE").read_bytes() == license_text, "missing or stale ZIP license")
         dll = (bundle / "target" / "release" / "memorybatter.dll").read_bytes()
         check_build_paths(dll, "memorybatter.dll")
         check_build_paths((bundle / "target" / "release" / "mb.exe").read_bytes(), "mb.exe")
         with zipfile.ZipFile(artifacts[".whl"]) as wheel:
             check(wheel.testzip() is None, "corrupt wheel")
+            metadata_path, = [name for name in wheel.namelist() if name.endswith(".dist-info/METADATA")]
+            metadata = BytesParser().parsebytes(wheel.read(metadata_path))
+            check(metadata["License-Expression"] == "GPL-3.0-only", "incorrect wheel license expression")
+            check("LICENSE" in metadata.get_all("License-File", []), "missing wheel license metadata")
+            info = metadata_path.rsplit("/", 1)[0]
+            check(wheel.read(f"{info}/licenses/LICENSE") == license_text, "stale wheel license")
+            source = f"Source, https://github.com/Genhutao/AI-memorybatter/tree/v{metadata['Version']}"
+            check(source in metadata.get_all("Project-URL", []), "incorrect wheel source link")
             check(wheel.read("memorybatter/memorybatter.dll") == dll, "stale DLL in wheel")
             check(wheel.read("memorybatter/THIRD_PARTY_NOTICES.txt") ==
                   (bundle / "docs" / "THIRD_PARTY_NOTICES.txt").read_bytes(), "missing native notices")
@@ -151,7 +162,7 @@ print(mb.__file__)
             answer = call("search", "验收项目", "--limit", "1")
             check(answer["hits"][0]["source"]["name"] == "note.md", "cross-format text retrieval")
             print("Verified installed media CLI, Chinese CLIP, image search, file filters and HTML output.")
-    print("Verified SHA-256, packaged sources, CLI, ZIP examples, isolated wheel and snapshot reopen.",
+    print("Verified SHA-256, GPL-3.0-only, packaged sources, CLI, ZIP examples, isolated wheel and snapshot reopen.",
           "Local semantic encoder verified." if semantic else "")
 
 

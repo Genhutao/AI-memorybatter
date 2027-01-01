@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 use memorybatter::{Database, GraphConfig, execute};
 use std::io::{self, BufRead, Write};
 

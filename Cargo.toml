@@ -1,6 +1,8 @@
 [package]
 name = "memorybatter"
-version = "0.2.0"
+version = "0.2.1"
+license = "GPL-3.0-only"
+repository = "https://github.com/Genhutao/AI-memorybatter"
 edition = "2024"
 rust-version = "1.90"
 description = "Local, explainable hybrid memory retrieval for Chinese and English"

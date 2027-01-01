@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 //! Hybrid memory retrieval with structured constraints and score evidence.
 mod clue_bitmap;
 mod database;

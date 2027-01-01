@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef MEMORYBATTER_H
 #define MEMORYBATTER_H
 #include <stddef.h>
