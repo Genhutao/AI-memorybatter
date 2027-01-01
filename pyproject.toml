@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "memorybatter"
-version = "0.2.1"
+version = "0.3.0"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 description = "Local structured hybrid memory retrieval in Rust with a Python interface"
@@ -16,7 +16,7 @@ memorybatter-media = "memorybatter.media:main"
 
 [project.urls]
 Repository = "https://github.com/Genhutao/AI-memorybatter"
-Source = "https://github.com/Genhutao/AI-memorybatter/tree/v0.2.1"
+Source = "https://github.com/Genhutao/AI-memorybatter/tree/v0.3.0"
 Documentation = "https://github.com/Genhutao/AI-memorybatter/blob/main/README.md"
 
 [project.optional-dependencies]

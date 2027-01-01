@@ -351,3 +351,36 @@ fn sq4_rebuilds_after_checkpoint_wal_replay_and_compaction() {
     assert_eq!(result.hits.len(), 5);
     assert!(result.hits.iter().all(|h| h.tags == ["2"]));
 }
+
+#[test]
+fn means_follow_live_vectors_and_survive_compaction_and_reopen() {
+    use memorybatter::{Database, Memory};
+    let dir = tempfile::tempdir().unwrap();
+    let row = |key: &str, vector: Option<[f32; 2]>| Memory {
+        vector: vector.map(|v| v.to_vec()),
+        ..Memory::new(key, "", 0)
+    };
+    {
+        let db = Database::open(dir.path(), 2).unwrap();
+        db.upsert(row("x", Some([0., -1.]))).unwrap();
+        db.upsert(row("x", Some([3., 0.]))).unwrap();
+        db.upsert(row("none", None)).unwrap();
+        assert_eq!(db.vector_mean(), Some(vec![1., 0.]));
+        db.upsert(row("y", Some([0., 2.]))).unwrap();
+        assert_eq!(db.vector_mean(), Some(vec![0.5, 0.5]));
+        db.upsert(row("x", None)).unwrap();
+        assert_eq!(db.vector_mean(), Some(vec![0., 1.]));
+        db.delete("y").unwrap();
+        assert_eq!(db.vector_mean(), None);
+        db.upsert(row("z", Some([-2., 0.]))).unwrap();
+        db.compact().unwrap();
+        assert_eq!(db.vector_mean(), Some(vec![-1., 0.]));
+        db.checkpoint().unwrap();
+    }
+    let db = Database::open(dir.path(), 2).unwrap();
+    assert!(db.stats().snapshot_loaded);
+    assert_eq!(db.vector_mean(), Some(vec![-1., 0.]));
+    db.delete("z").unwrap();
+    assert_eq!(db.vector_mean(), None);
+    assert_eq!(Database::in_memory(0).unwrap().vector_mean(), None);
+}

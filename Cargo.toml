@@ -1,6 +1,6 @@
 [package]
 name = "memorybatter"
-version = "0.2.1"
+version = "0.3.0"
 license = "GPL-3.0-only"
 repository = "https://github.com/Genhutao/AI-memorybatter"
 edition = "2024"

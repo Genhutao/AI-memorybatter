@@ -10,7 +10,7 @@ from zlib import crc32
 from .client import MemoryDB
 
 
-FIELDS = ("all_clues", "any_clues", "all_tags", "any_tags")
+FIELDS = (("all_clues", "any_clues", "clue_groups"), ("all_tags", "any_tags", "tag_groups"))
 _MIN_SHIFT = 5    # 32 bytes per small dictionary
 _MAX_SHIFT = 14   # at most 16 KiB per dictionary
 
@@ -43,24 +43,29 @@ def encode_summaries(native: MemoryDB) -> bytes:
 
 
 def label_key(filters):
-    """Copy only the four positive predicates. Soft evidence must never prune."""
+    """Keep required terms and independent OR groups. Never prune on soft evidence."""
     key = []
-    for field in FIELDS:
-        labels = filters.get(field, ())
-        if not isinstance(labels, (tuple, list)) or len(labels) > 1024:
-            return ()  # Leave invalid input to the full request validator.
-        if any(type(s) is not str for s in labels):
+    for required, optional, grouped in FIELDS:
+        groups = filters.get(grouped, ())
+        if not isinstance(groups, (tuple, list)) or len(groups) > 1024:
             return ()
-        key.append(tuple(labels))
-    return tuple(key) if any(key) else ()
+        items = filters.get(required, ()), filters.get(optional, ()), *groups
+        if not all(isinstance(group, (tuple, list)) and len(group) <= 1024 for group in items):
+            return ()
+        if sum(map(len, groups)) > 1024 or any(not group for group in groups):
+            return ()  # The full request validator will report malformed input.
+        if any(type(s) is not str for group in items for s in group):
+            return ()
+        key.append((tuple(items[0]), *(tuple(group) for group in items[1:] if group)))
+    return tuple(key) if any(any(field) for field in key) else ()
 
 
 def probes(key):
     """Normalize once per route miss using the same NFKC and case rules as insertion."""
-    labels = [s for group in key for s in group]
+    labels = [s for field in key for group in field for s in group]
     with MemoryDB() as native:
         fingerprints = iter(native._call("hash_labels", labels=labels))
-    return tuple(tuple(next(fingerprints) for _ in group) for group in key)
+    return tuple(tuple(tuple(next(fingerprints) for _ in group) for group in field) for field in key)
 
 
 def may_match(payload, checksum, hashes):
@@ -77,8 +82,8 @@ def may_match(payload, checksum, hashes):
     known = True
     view = memoryview(payload)
     for i, bits in enumerate((view[3:middle], view[middle:])):
-        required, alternatives = hashes[2 * i:2 * i + 2]
-        if not required and not alternatives:
+        required, *groups = hashes[i]
+        if not required and not groups:
             continue
         if not bits:
             known = False
@@ -88,6 +93,6 @@ def may_match(payload, checksum, hashes):
         def possible(value):
             return all(bits[pos >> 3] & (1 << (pos & 7)) for pos in _positions(value, mask))
 
-        if not all(map(possible, required)) or (alternatives and not any(map(possible, alternatives))):
+        if not all(map(possible, required)) or not all(any(map(possible, group)) for group in groups):
             return False
     return True if known else None

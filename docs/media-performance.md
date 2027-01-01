@@ -1,6 +1,6 @@
 # 多格式检索实测
 
-[使用指南](media.md) · [向量索引](vector.md) · [普通记忆库与分片容量](performance.md)
+[使用指南](media.md) · [v0.3.0 以图搜文与关联检索实测](cross-modal.md) · [向量索引](vector.md) · [普通记忆库与分片容量](performance.md)
 
 v0.2.0 在 Windows x64、Intel Core i5-12400F、32 GiB 内存上运行。使用 Rust 1.100.1 的 release 构建、Python 3.12.10、Pillow 13.0.0、PyAV 17.0.0、ONNX Runtime 1.26.0，模型在 CPU 上推理。机器还在运行其他工作，独立复核期间系统总 CPU 使用率为 99.9% 至 100%。原始数据保留了 P50、P95、P99 和样本量。
 

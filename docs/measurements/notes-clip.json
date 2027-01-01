@@ -1,0 +1,17 @@
+{
+  "count": 96,
+  "vision": "Xenova/chinese-clip-vit-base-patch16@f26904860903e70e050b8f48255e5f48401816e9/model_quantized.onnx:rgb224-v1",
+  "passage_batch_size": 1,
+  "single": {
+    "group": 1,
+    "seconds": 24.7421,
+    "notes_per_second": 3.9,
+    "reopened_verified": 96
+  },
+  "grouped": {
+    "group": 96,
+    "seconds": 1.94,
+    "notes_per_second": 49.5,
+    "reopened_verified": 96
+  }
+}

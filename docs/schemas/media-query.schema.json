@@ -110,6 +110,38 @@
         "contains": {
           "$ref": "#/$defs/labels"
         },
+        "clue_groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/labels",
+            "minItems": 1
+          },
+          "maxItems": 1024
+        },
+        "tag_groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/labels",
+            "minItems": 1
+          },
+          "maxItems": 1024
+        },
+        "exclude_attrs": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "maxProperties": 1024,
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4096,
+              "pattern": "^[^\\u0000]*$"
+            },
+            "maxItems": 1024
+          }
+        },
         "ranges": {
           "type": "object",
           "propertyNames": {
@@ -294,10 +326,22 @@
       "enum": [
         "auto",
         "visual",
-        "text"
+        "text",
+        "cross"
       ]
     },
     "group_by_source": {
+      "type": "boolean"
+    },
+    "associate": {
+      "type": "boolean"
+    },
+    "association_window": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9223372036854775807
+    },
+    "calibrate_cross": {
       "type": "boolean"
     },
     "pool": {
@@ -315,6 +359,110 @@
     }
   },
   "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "visual_vector"
+        ],
+        "properties": {
+          "visual_vector": {
+            "type": "array"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "image"
+          ]
+        },
+        "properties": {
+          "text": {
+            "pattern": "^\\s*$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "channel"
+        ],
+        "properties": {
+          "channel": {
+            "const": "cross"
+          }
+        }
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": [
+              "image"
+            ]
+          },
+          {
+            "required": [
+              "visual_vector"
+            ],
+            "properties": {
+              "visual_vector": {
+                "type": "array"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "required": [
+              "association_window"
+            ]
+          },
+          {
+            "required": [
+              "associate"
+            ],
+            "properties": {
+              "associate": {
+                "const": true
+              }
+            }
+          }
+        ]
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": [
+              "image"
+            ]
+          },
+          {
+            "required": [
+              "visual_vector"
+            ],
+            "properties": {
+              "visual_vector": {
+                "type": "array"
+              }
+            }
+          }
+        ],
+        "properties": {
+          "channel": {
+            "not": {
+              "const": "visual"
+            }
+          }
+        }
+      }
+    }
+  ],
   "$defs": {
     "key": {
       "type": "string",

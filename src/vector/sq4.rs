@@ -4,6 +4,7 @@
 use super::{Candidate, VectorIndex};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
+use std::sync::Arc;
 
 pub(super) const TRAIN: usize = 1024;
 
@@ -14,8 +15,21 @@ mod x86;
 #[repr(C, align(32))]
 struct Block([u8; 32]);
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub(super) struct Codes {
+    data: Arc<Packed>,
+    #[cfg(target_arch = "x86_64")]
+    workers: std::sync::OnceLock<Arc<x86::Pool>>,
+}
+
+impl Clone for Codes {
+    fn clone(&self) -> Self {
+        Self::from_packed(Arc::clone(&self.data))
+    }
+}
+
+#[derive(Debug, Clone)]
+struct Packed {
     mean: Vec<f32>,
     blocks: Vec<Block>,
     scales: Vec<[f32; 8]>,
@@ -34,6 +48,14 @@ pub(super) fn supported() -> bool {
 }
 
 impl Codes {
+    fn from_packed(data: Arc<Packed>) -> Self {
+        Self {
+            data,
+            #[cfg(target_arch = "x86_64")]
+            workers: std::sync::OnceLock::new(),
+        }
+    }
+
     pub(super) fn build(index: &VectorIndex) -> Self {
         // Use a bounded, reproducible sample. No fit on the query set. Centering
         // database vectors only subtracts a query-dependent constant from scores.
@@ -49,7 +71,7 @@ impl Codes {
         }
         let width = index.dim.div_ceil(8);
         let stripes = index.len().div_ceil(8);
-        let mut result = Self {
+        let mut result = Packed {
             mean,
             blocks: Vec::with_capacity(stripes * width),
             scales: Vec::with_capacity(stripes),
@@ -58,14 +80,43 @@ impl Codes {
         for i in 0..index.len() {
             result.push(i, index.vector(i as u32));
         }
-        result
+        Self::from_packed(Arc::new(result))
     }
 
     pub(super) fn bytes(&self) -> usize {
-        self.mean.capacity() * 4 + self.blocks.capacity() * 32 + self.scales.capacity() * 32
+        self.data.mean.capacity() * 4
+            + self.data.blocks.capacity() * 32
+            + self.data.scales.capacity() * 32
     }
 
     pub(super) fn push(&mut self, row: usize, source: &[f32]) {
+        Arc::make_mut(&mut self.data).push(row, source);
+    }
+
+    pub(super) fn shortlist(&self, query: &[f32], n: usize, count: usize) -> Vec<u32> {
+        self.shortlists(&[(query, count)], n).pop().unwrap()
+    }
+
+    pub(super) fn shortlists(&self, requests: &[(&[f32], usize)], n: usize) -> Vec<Vec<u32>> {
+        #[cfg(target_arch = "x86_64")]
+        if supported() {
+            // SAFETY: AVX2 was checked above. Only private padded data is scanned.
+            return unsafe { self.scan_queries(requests, n, true) };
+        }
+        requests
+            .iter()
+            .map(|&(query, count)| {
+                let (packed, correction) = self.data.query(query);
+                let mut best = BinaryHeap::with_capacity(count);
+                self.data.scalar(&packed, correction, n, count, &mut best);
+                best.into_iter().map(|Reverse(c)| c.row).collect()
+            })
+            .collect()
+    }
+}
+
+impl Packed {
+    fn push(&mut self, row: usize, source: &[f32]) {
         let lane = row % 8;
         if lane == 0 {
             self.scales.push([0.0; 8]);
@@ -91,27 +142,6 @@ impl Codes {
                 (*b & 0x0f) | (nibble << 4)
             };
         }
-    }
-
-    pub(super) fn shortlist(&self, query: &[f32], n: usize, count: usize) -> Vec<u32> {
-        self.shortlists(&[(query, count)], n).pop().unwrap()
-    }
-
-    pub(super) fn shortlists(&self, requests: &[(&[f32], usize)], n: usize) -> Vec<Vec<u32>> {
-        #[cfg(target_arch = "x86_64")]
-        if supported() {
-            // SAFETY: AVX2 was checked above. Only private padded data is scanned.
-            return unsafe { self.scan_queries(requests, n, true) };
-        }
-        requests
-            .iter()
-            .map(|&(query, count)| {
-                let (packed, correction) = self.query(query);
-                let mut best = BinaryHeap::with_capacity(count);
-                self.scalar(&packed, correction, n, count, &mut best);
-                best.into_iter().map(|Reverse(c)| c.row).collect()
-            })
-            .collect()
     }
 
     fn query(&self, query: &[f32]) -> (Vec<[i8; 8]>, i32) {
@@ -191,10 +221,12 @@ mod tests {
             }
             let codes = Codes::build(&index);
             for v in [&vec![1.0; d][..], &vec![-1.0; d][..], index.vector(23)] {
-                let (packed, correction) = codes.query(v);
+                let (packed, correction) = codes.data.query(v);
                 for count in [1, 5, 32, 39] {
                     let mut heap = BinaryHeap::new();
-                    codes.scalar(&packed, correction, index.len(), count, &mut heap);
+                    codes
+                        .data
+                        .scalar(&packed, correction, index.len(), count, &mut heap);
                     let mut reference: Vec<_> = heap.into_iter().map(|Reverse(c)| c.row).collect();
                     let mut got = codes.shortlist(v, index.len(), count);
                     reference.sort_unstable();

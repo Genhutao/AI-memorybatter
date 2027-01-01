@@ -82,6 +82,11 @@ impl Database {
     pub fn search(&self, query: Query) -> Result<SearchResult> {
         self.state.read().index.search(query)
     }
+    /// Mean of live unit vectors, excluding missing vectors and tombstones.
+    /// First call scans live rows. Subsequent writes maintain the sum incrementally.
+    pub fn vector_mean(&self) -> Option<Vec<f32>> {
+        self.state.read().index.vector_mean()
+    }
     /// Evaluate all queries against the same generation.
     pub fn search_many(&self, queries: Vec<Query>) -> Result<Vec<SearchResult>> {
         self.state.read().index.search_many(queries)

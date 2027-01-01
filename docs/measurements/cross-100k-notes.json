@@ -1,0 +1,363 @@
+{
+  "model": "Xenova/chinese-clip-vit-base-patch16@f26904860903e70e050b8f48255e5f48401816e9/model_quantized.onnx:rgb224-v1",
+  "batch_size": 4,
+  "graph": "auto",
+  "rounds": 24,
+  "cross_graph": {
+    "m": 0,
+    "ef_construction": 4
+  },
+  "plans": [
+    "vector_sq4"
+  ],
+  "scikit_image": "0.26.0",
+  "onnxruntime": "1.26.0",
+  "pillow": "13.0.0",
+  "holdout": true,
+  "sample_libraries": {
+    "scikit-learn": "1.8.0",
+    "ultralytics": "8.4.104",
+    "matplotlib": "3.11.1",
+    "scikit-image": "0.26.0"
+  },
+  "handwritten": 36,
+  "generated": 99964,
+  "windows": 100000,
+  "grouped_files": null,
+  "filtered_notes": {
+    "queries": 24,
+    "eligible_min": 67,
+    "eligible_max": 67,
+    "all_eligible_ids_verified": true,
+    "precomputed": {
+      "samples": 576,
+      "p50_us": 247.2,
+      "p95_us": 406.8,
+      "p99_us": 531.9
+    }
+  },
+  "verified_notes": 99964,
+  "sq4_threads": "4",
+  "files": 36,
+  "notes": 99964,
+  "disk_bytes": 760022728,
+  "build_s": null,
+  "reopen_s": 1.295,
+  "ordered_top5_matches_exact": 24,
+  "rank_and_score_digest": "2e9ba8595c3bc5c9a1635fc0bbf617a6aa8516ab42eef531fe1168217f4fe752",
+  "original": {
+    "queries": 12,
+    "top1": 12,
+    "top3": 12,
+    "top5": 12
+  },
+  "crop": {
+    "queries": 12,
+    "top1": 12,
+    "top3": 12,
+    "top5": 12
+  },
+  "raw_original": {
+    "queries": 12,
+    "top1": 10,
+    "top3": 12,
+    "top5": 12
+  },
+  "raw_crop": {
+    "queries": 12,
+    "top1": 11,
+    "top3": 11,
+    "top5": 12
+  },
+  "recall_at_5": 1.0,
+  "including_image_encoding": {
+    "samples": 24,
+    "p50_us": 131631.2,
+    "p95_us": 144827.0,
+    "p99_us": 148832.9
+  },
+  "precomputed": {
+    "samples": 576,
+    "p50_us": 913.1,
+    "p95_us": 1263.5,
+    "p99_us": 1445.3
+  },
+  "native": {
+    "samples": 576,
+    "p50_us": 609.5,
+    "p95_us": 854.2,
+    "p99_us": 990.5
+  },
+  "batch16_per_image": {
+    "samples": 24,
+    "p50_us": 335.3,
+    "p95_us": 387.5,
+    "p99_us": 426.2
+  },
+  "cases": [
+    {
+      "sample": "scikit-learn:sklearn/datasets/images/china.jpg",
+      "expected": "古建筑的屋檐翘起，红墙和精美的中式装饰在阳光下格外醒目。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "古建筑的屋檐翘起，红墙和精美的中式装饰在阳光下格外醒目。",
+        "first": "古建筑的屋檐翘起，红墙和精美的中式装饰在阳光下格外醒目。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09635,
+        "cosine": 0.34618
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "古建筑的屋檐翘起，红墙和精美的中式装饰在阳光下格外醒目。",
+        "first": "古建筑的屋檐翘起，红墙和精美的中式装饰在阳光下格外醒目。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.07313,
+        "cosine": 0.33217
+      }
+    },
+    {
+      "sample": "scikit-learn:sklearn/datasets/images/flower.jpg",
+      "expected": "近距离看这朵粉红色的花，背景是虚化的绿叶。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 2,
+        "raw_first": "20211，从地铁站到码头，豆子和照片都已经打包完毕。",
+        "first": "近距离看这朵粉红色的花，背景是虚化的绿叶。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.0968,
+        "cosine": 0.34065
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "近距离看这朵粉红色的花，背景是虚化的绿叶。",
+        "first": "近距离看这朵粉红色的花，背景是虚化的绿叶。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.07642,
+        "cosine": 0.30879
+      }
+    },
+    {
+      "sample": "ultralytics:ultralytics/assets/bus.jpg",
+      "expected": "街上的行人从一辆停着的公共汽车旁走过。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "街上的行人从一辆停着的公共汽车旁走过。",
+        "first": "街上的行人从一辆停着的公共汽车旁走过。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10993,
+        "cosine": 0.41058
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "街上的行人从一辆停着的公共汽车旁走过。",
+        "first": "街上的行人从一辆停着的公共汽车旁走过。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.08529,
+        "cosine": 0.35044
+      }
+    },
+    {
+      "sample": "ultralytics:ultralytics/assets/zidane.jpg",
+      "expected": "两名穿着白衬衣打着领带的男子并肩站在一起。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 2,
+        "raw_first": "20256，从会议室到操场，日历和凭证都已经清点完毕。",
+        "first": "两名穿着白衬衣打着领带的男子并肩站在一起。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09243,
+        "cosine": 0.3389
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "两名穿着白衬衣打着领带的男子并肩站在一起。",
+        "first": "两名穿着白衬衣打着领带的男子并肩站在一起。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.07038,
+        "cosine": 0.31116
+      }
+    },
+    {
+      "sample": "matplotlib:matplotlib/mpl-data/sample_data/grace_hopper.jpg",
+      "expected": "穿军装的女士在旗帜前拍了一张正式的个人肖像。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "穿军装的女士在旗帜前拍了一张正式的个人肖像。",
+        "first": "穿军装的女士在旗帜前拍了一张正式的个人肖像。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10438,
+        "cosine": 0.39044
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 4,
+        "raw_first": "1993，从医院到码头，凭证和日历都已经检查完毕。",
+        "first": "穿军装的女士在旗帜前拍了一张正式的个人肖像。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09863,
+        "cosine": 0.33629
+      }
+    },
+    {
+      "sample": "matplotlib:matplotlib/mpl-data/sample_data/Minduka_Present_Blue_Pack.png",
+      "expected": "包装好的蓝色礼物盒上系着漂亮的丝带。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "包装好的蓝色礼物盒上系着漂亮的丝带。",
+        "first": "包装好的蓝色礼物盒上系着漂亮的丝带。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10041,
+        "cosine": 0.39344
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "包装好的蓝色礼物盒上系着漂亮的丝带。",
+        "first": "包装好的蓝色礼物盒上系着漂亮的丝带。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09047,
+        "cosine": 0.38798
+      }
+    },
+    {
+      "sample": "scikit-image:skimage/data/retina.jpg",
+      "expected": "眼底照片里红色的视网膜上分布着细细的血管。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "眼底照片里红色的视网膜上分布着细细的血管。",
+        "first": "眼底照片里红色的视网膜上分布着细细的血管。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09996,
+        "cosine": 0.46143
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "眼底照片里红色的视网膜上分布着细细的血管。",
+        "first": "眼底照片里红色的视网膜上分布着细细的血管。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09724,
+        "cosine": 0.45961
+      }
+    },
+    {
+      "sample": "scikit-image:skimage/data/text.png",
+      "expected": "灰色纸上用笔写了好几行数学公式和符号。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "灰色纸上用笔写了好几行数学公式和符号。",
+        "first": "灰色纸上用笔写了好几行数学公式和符号。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.11568,
+        "cosine": 0.46286
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "灰色纸上用笔写了好几行数学公式和符号。",
+        "first": "灰色纸上用笔写了好几行数学公式和符号。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09318,
+        "cosine": 0.39365
+      }
+    },
+    {
+      "sample": "scikit-image:skimage/data/ihc.png",
+      "expected": "显微镜下的组织切片里有很多染色的细胞核。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "显微镜下的组织切片里有很多染色的细胞核。",
+        "first": "显微镜下的组织切片里有很多染色的细胞核。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10166,
+        "cosine": 0.42219
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "显微镜下的组织切片里有很多染色的细胞核。",
+        "first": "显微镜下的组织切片里有很多染色的细胞核。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09698,
+        "cosine": 0.40113
+      }
+    },
+    {
+      "sample": "scikit-image:skimage/data/cell.png",
+      "expected": "暗灰背景上有一个发白的圆形亮点，像单个悬浮细胞。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "暗灰背景上有一个发白的圆形亮点，像单个悬浮细胞。",
+        "first": "暗灰背景上有一个发白的圆形亮点，像单个悬浮细胞。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10416,
+        "cosine": 0.39089
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "暗灰背景上有一个发白的圆形亮点，像单个悬浮细胞。",
+        "first": "暗灰背景上有一个发白的圆形亮点，像单个悬浮细胞。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10617,
+        "cosine": 0.38396
+      }
+    },
+    {
+      "sample": "scikit-image:skimage/data/logo.png",
+      "expected": "圆形标志分成橙色和绿色两块，中间是弯曲的白线。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "圆形标志分成橙色和绿色两块，中间是弯曲的白线。",
+        "first": "圆形标志分成橙色和绿色两块，中间是弯曲的白线。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10282,
+        "cosine": 0.38021
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "圆形标志分成橙色和绿色两块，中间是弯曲的白线。",
+        "first": "圆形标志分成橙色和绿色两块，中间是弯曲的白线。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10828,
+        "cosine": 0.38003
+      }
+    },
+    {
+      "sample": "scikit-image:skimage/data/color.png",
+      "expected": "黑色背景上的彩色色轮从白色中心向四周渐变。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "黑色背景上的彩色色轮从白色中心向四周渐变。",
+        "first": "黑色背景上的彩色色轮从白色中心向四周渐变。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10144,
+        "cosine": 0.41395
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "黑色背景上的彩色色轮从白色中心向四周渐变。",
+        "first": "黑色背景上的彩色色轮从白色中心向四周渐变。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10132,
+        "cosine": 0.417
+      }
+    }
+  ]
+}

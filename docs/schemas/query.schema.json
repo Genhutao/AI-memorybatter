@@ -125,6 +125,38 @@
         "contains": {
           "$ref": "#/$defs/labels"
         },
+        "clue_groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/labels",
+            "minItems": 1
+          },
+          "maxItems": 1024
+        },
+        "tag_groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/labels",
+            "minItems": 1
+          },
+          "maxItems": 1024
+        },
+        "exclude_attrs": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "maxProperties": 1024,
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4096,
+              "pattern": "^[^\\u0000]*$"
+            },
+            "maxItems": 1024
+          }
+        },
         "ranges": {
           "type": "object",
           "propertyNames": {

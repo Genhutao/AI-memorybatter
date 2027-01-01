@@ -39,10 +39,11 @@ def test_membership_summary_never_discards_present_labels():
         shift, data = _routing._encode(keys)
         payload = bytes((1, shift, 0)) + data
         digest = crc32(payload)
-        assert _routing.may_match(payload, digest, (keys, (), (), ())) is True
-        assert _routing.may_match(payload, digest, (keys, (), (1,), ())) is None
-        assert _routing.may_match(payload, digest ^ 1, (keys, (), (), ())) is None
-        assert _routing.may_match(payload[:-1], crc32(payload[:-1]), (keys, (), (), ())) is None
+        probes = ((keys,), ((),))
+        assert _routing.may_match(payload, digest, probes) is True
+        assert _routing.may_match(payload, digest, ((keys,), ((1,),))) is None
+        assert _routing.may_match(payload, digest ^ 1, probes) is None
+        assert _routing.may_match(payload[:-1], crc32(payload[:-1]), probes) is None
 
 
 def test_label_routes_prune_by_canonical_clues_and_tags_without_weakening_filters(tmp_path):
@@ -60,6 +61,16 @@ def test_label_routes_prune_by_canonical_clues_and_tags_without_weakening_filter
         hit = db.search(filter={"any_clues": ["c++", "不存在"], "exclude_tags": ["取消"]})
         assert [h["id"] for h in hit["hits"]] == ["a"]
         assert hit["stats"]["pruned_by_labels"] == 1
+        grouped = {"clue_groups": [["c++", "未录入"], ["共同 项目"]],
+                   "tag_groups": [["team"], ["上线", "发布"]]}
+        result = db.search(filter=grouped)
+        assert result["stats"]["pruned_by_labels"] == 2
+        assert [h["id"] for h in result["hits"]] == ["a"]
+        assert db.search(filter=grouped)["stats"]["route_cached"]
+        grouped["tag_groups"][1][0] = "取消"
+        assert [h["id"] for h in db.search(filter=grouped)["hits"]] == ["c"]
+        with pytest.raises(MemoryDBError):
+            db.search(filter={"clue_groups": [[]]})
         soft = db.search(clues=["不在词典"])
         assert soft["stats"]["shards_searched"] == 3
         assert db.search(filter={"all_tags": ["unknown"]})["stats"]["cold_opens"] == 0
@@ -105,6 +116,14 @@ def test_label_filters_across_shards_match_independent_per_record_oracle(tmp_pat
                      and set(f["any_tags"]).intersection(r["tags"])]
             result = db.search(filter=f, offset=1, limit=6)
             assert [h["timestamp"] for h in result["hits"]] == truth[1:7]
+            f["clue_groups"] = [[f"project-{rng.randrange(5)}", f"person-{rng.randrange(7)}"],
+                                [f"project-{rng.randrange(5)}", f"person-{rng.randrange(7)}"]]
+            f["tag_groups"] = [[f"kind-{rng.randrange(4)}", f"team-{rng.randrange(2)}"]]
+            expected = [r["timestamp"] for r in reversed(all_rows)
+                        if r["timestamp"] in truth
+                        and all(set(group).intersection(r["clues"]) for group in f["clue_groups"])
+                        and all(set(group).intersection(r["tags"]) for group in f["tag_groups"])]
+            assert [h["timestamp"] for h in db.search(filter=f, limit=6)["hits"]] == expected[:6]
 
 
 def test_flat_archive_persists_storage_mode_and_allows_log_only_shards(tmp_path):

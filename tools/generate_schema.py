@@ -67,6 +67,9 @@ def schemas():
     interval["minProperties"] = 1
     hard = obj({**fields("ids exclude_ids all_clues any_clues exclude_clues all_tags any_tags "
                          "exclude_tags contains", ref("labels")),
+                **fields("clue_groups tag_groups", array({**ref("labels"), "minItems": 1}, maxItems=1024)),
+                "exclude_attrs": {"type": "object", "propertyNames": ref("key"), "maxProperties": 1024,
+                                  "additionalProperties": array(attrs["additionalProperties"], maxItems=1024)},
                 "ranges": {"type": "object", "propertyNames": ref("key"), "maxProperties": 1024,
                            "additionalProperties": interval},
                 **fields("from until", maybe(ref("timestamp"))), "attrs": ref("attrs")}, [])
@@ -108,7 +111,7 @@ def schemas():
                         obj({"hits": array(ref("archive_hit")), "stats": ref("archive_stats")})]}
     result_defs = {**base, "evidence": evidence, "hit": hit, "archive_hit": archive_hit,
                    "local_stats": local, "shard_stats": shard, "archive_stats": archive}
-    source = obj({**fields("id path kind name extension", string), "bytes": integer(),
+    source = obj({**fields("id kind name extension", string), "path": maybe(string), "bytes": integer(),
                   "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}})
     locator = obj({**fields("type origin member color sheet caption_origin chapter_file", string), "scene_cut": boolean,
                    **fields("part frame start_ms end_ms char_start char_end subtitle_track", integer()),
@@ -116,20 +119,43 @@ def schemas():
                   ["type", "part", "origin"])
     strength = {"rank": integer(1), "score": num(0, 1), "strength": num(0, 1),
                 "features": ref("evidence")}
-    contributions = obj({"text": obj({**strength, "exact_phrase": boolean}), "visual": obj(strength)}, [])
+    span = {"start": integer(), "end": integer(1)}
+    association = obj({"via": ref("key"), "via_source": ref("key"), "via_name": string,
+                       "channel": {"enum": ["visual", "cross"]},
+                       "seed_similarity": num(-1, 1), "semantic": maybe(num(-1, 1)), "strength": num(0, 1),
+                       "seed_score": num(0, 1), "base_score": num(0, 1), "boost": num(0, 1),
+                       **fields("shared_clues shared_tags", ref("labels")), **span,
+                       "delta_seconds": integer(1-2**64, 2**64-1), "within_window": boolean})
+    contributions = obj({"text": obj({**strength, "exact_phrase": boolean}), "visual": obj(strength),
+                         "cross": obj({**strength, **span}), "association": association}, [])
     contributions["minProperties"] = 1
     media_hit = obj({**metadata, "score": num(0, 1), "source": source, "location": locator,
                      "evidence": contributions}, optional=("evidence", "text"))
-    media_stats = obj({"plan": {"enum": ["fusion", "visual", "text"]}, "pool": integer(1, 10000),
+    channels = obj(fields("text visual cross shared_clues shared_tags nearby other_sources", ref("local_stats")), [])
+    media_stats = obj({"plan": {"enum": ["fusion", "visual", "text", "cross", "association"]}, "pool": integer(1, 10000),
                        **fields("candidate_pool_full grouped exhaustive", boolean),
-                       "channels": {**obj(fields("text visual", ref("local_stats")), []), "minProperties": 1},
-                       "batch_size": integer(1, 16), "cache_hit": boolean,
-                       **fields("encode_us engine_us elapsed_us", num())}, optional=("batch_size", "cache_hit"))
+                       "channels": {**channels, "minProperties": 1},
+                       "batch_size": integer(1, 16), "cache_hit": boolean, "can_upgrade": boolean,
+                       "visual_seed_only": boolean,
+                       "associated": integer(), **fields("encode_us engine_us elapsed_us cross_shift", num())},
+                      optional=("batch_size", "cache_hit", "associated", "can_upgrade", "cross_shift",
+                                "visual_seed_only"))
     media_result = obj({"hits": array(media_hit), "stats": media_stats})
     media_query = obj({**{k: v for k, v in query["properties"].items() if k != "vector"},
                        **fields("image kind extension source_id", string), "visual_vector": vector,
-                       "channel": {"enum": ["auto", "visual", "text"]}, "group_by_source": boolean,
+                       "channel": {"enum": ["auto", "visual", "text", "cross"]}, "group_by_source": boolean,
+                       "associate": boolean, "association_window": integer(1, 2**63-1), "calibrate_cross": boolean,
                        "pool": integer(1, 10000), **fields("start_ms until_ms", integer())}, [])
+    packed_image = {"required": ["visual_vector"], "properties": {"visual_vector": {"type": "array"}}}
+    has_image = {"anyOf": [{"required": ["image"]}, packed_image]}
+    related = {"anyOf": [{"required": ["association_window"]},
+                         {"required": ["associate"], "properties": {"associate": {"const": True}}}]}
+    media_query["allOf"] = [
+        {"if": packed_image, "then": {"not": {"required": ["image"]},
+                                     "properties": {"text": {"pattern": r"^\s*$"}}}},
+        {"if": {"required": ["channel"], "properties": {"channel": {"const": "cross"}}}, "then": has_image},
+        {"if": related, "then": {**has_image, "properties": {"channel": {"not": {"const": "visual"}}}}},
+    ]
     for name, schema, defs in (("memory", record, base), ("query", query, base),
                                ("search-result", result, result_defs), ("media-query", media_query, base),
                                ("media-result", media_result, {**base, "evidence": evidence, "local_stats": local})):

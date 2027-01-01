@@ -143,6 +143,8 @@ print(mb.__file__)
             for index, color in enumerate(("red", "lime", "blue")):
                 Image.new("RGB", (200, 110), color).save(album / f"p{index}.png")
             (album / "note.md").write_text("下周五验收项目", encoding="utf-8")
+            (album / "a.txt").write_text("纯红色的背景，整幅都是红色。", encoding="utf-8")
+            (album / "b.txt").write_text("纯蓝色的背景，整幅都是蓝色。", encoding="utf-8")
             media_command = [sys.executable, "-m", "memorybatter", "media", "--db", "assets.mbdb"]
 
             def call(*args):
@@ -152,7 +154,7 @@ print(mb.__file__)
 
             loaded = call("ingest", "album", "--vision", "clip", "--clue", "测试", "--checkpoint",
                           *(["--semantic"] if semantic else []))
-            check(loaded["indexed"] == 4 and loaded["failed"] == 0, "wheel media import")
+            check(loaded["indexed"] == 6 and loaded["failed"] == 0, "wheel media import")
             answer = call("search", "蓝色", "--channel", "visual", "--require-clue", "测试",
                           "--limit", "1", "--html", "out.html")
             check(answer["hits"][0]["source"]["name"] == "p2.png", "visual query in installed wheel")
@@ -161,7 +163,19 @@ print(mb.__file__)
             check(answer["hits"][0]["source"]["name"] == "p0.png", "image query in installed wheel")
             answer = call("search", "验收项目", "--limit", "1")
             check(answer["hits"][0]["source"]["name"] == "note.md", "cross-format text retrieval")
-            print("Verified installed media CLI, Chinese CLIP, image search, file filters and HTML output.")
+            answer = call("search", "--image", str(album / "p2.png"), "--channel", "text",
+                          "--clue-group", "测试", "其他", "--html", "cross.html", "--show-reference")
+            check(answer["stats"]["plan"] == "cross" and answer["hits"][0]["source"]["name"] == "b.txt"
+                  and "cross" in answer["hits"][0]["evidence"], "image-to-passage in installed wheel")
+            check("data:image/jpeg;base64," in (temp / "cross.html").read_text("utf-8"), "reference preview")
+            note = call("note", "车票改签到明早。", "--source-id", "trip", "--title", "行程", "--clue", "测试")
+            check(note["path"] is None and call("read-note", "trip") == "车票改签到明早。", "wheel notes")
+            answer = call("search", "--image", str(album / "p2.png"), "--channel", "text", "--associate")
+            associated = [h for h in answer["hits"] if h["source"]["id"] == "trip"]
+            check(answer["stats"]["visual_seed_only"] and len(associated) == 1
+                  and associated[0]["evidence"]["association"]["via_name"] == "p2.png",
+                  "image to linked note in installed wheel")
+            print("Verified media CLI, Chinese CLIP, image-to-text, inline notes, associations, filters and HTML.")
     print("Verified SHA-256, GPL-3.0-only, packaged sources, CLI, ZIP examples, isolated wheel and snapshot reopen.",
           "Local semantic encoder verified." if semantic else "")
 

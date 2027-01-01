@@ -229,6 +229,45 @@ def _video(path, every_ms, max_frames, scene_threshold, *, wanted=None):
             raise ValueError("No decodable frames")
 
 
+_PDF_INVALID = re.compile(r"[\x00-\x08\x0b\x0e-\x1f\x7f-\x9f\ud800-\udfff\ufffd]")
+
+
+def _pdf_unicode_font(page):
+    # Some predefined CID CMaps have no ToUnicode stream. Depending on the
+    # reader, even a perfectly readable short label may turn into printable
+    # gibberish, without generating any replacement or control characters.
+    resources = page.get("/Resources")
+    if resources is None:
+        return False
+    resources = resources.get_object()
+    fonts = resources.get("/Font") if isinstance(resources, dict) else None
+    if fonts is None:
+        return False
+    fonts = fonts.get_object()
+    if isinstance(fonts, dict):
+        for entry in fonts.values():
+            font = entry.get_object()
+            if not isinstance(font, dict) or "/ToUnicode" in font:
+                continue
+            encoding = font.get("/Encoding")
+            if isinstance(encoding, str) and encoding.startswith(("/UniGB-", "/UniCNS-", "/UniJIS-", "/UniKS-")):
+                return True
+    return False
+
+
+def _pdfium_text(view):
+    layer = view.get_textpage()
+    try:
+        return layer.get_text_bounded().replace("\r\n", "\n").strip()
+    finally:
+        layer.close()
+
+
+def pdf_needs_ocr(text):
+    # Avoid discarding a useful long page over a single missing glyph.
+    return bool(_PDF_INVALID.search(text)) and sum(1 for _ in _PDF_INVALID.finditer(text)) * 32 >= len(text)
+
+
 def _pdf(path, pixels, *, wanted=None):
     from pypdf import PdfReader
     pdf = PdfReader(path)
@@ -238,28 +277,49 @@ def _pdf(path, pixels, *, wanted=None):
             raise ValueError("Password-protected PDFs must be unlocked before import")
         if len(pdf.pages) > MAX_PAGES:
             raise ValueError("PDF exceeds page limit")
-        if pixels:
-            import pypdfium2
-            renderer = pypdfium2.PdfDocument(path)
-            if len(renderer) != len(pdf.pages):
-                raise ValueError("Inconsistent PDF page count")
         for i, page in enumerate(pdf.pages):
             if wanted is not None and i + 1 not in wanted:
                 continue
-            text = (page.extract_text() or "").strip() if wanted is None else ""
+            text = ""
+            alternate = False
+            if wanted is None:
+                try:
+                    text = (page.extract_text() or "").strip()
+                except UnicodeError:
+                    alternate = True
+                else:
+                    alternate = bool(_PDF_INVALID.search(text)) or _pdf_unicode_font(page)
+            if (pixels or alternate) and renderer is None:
+                try:
+                    import pypdfium2
+                except ImportError:
+                    if pixels:
+                        raise
+                else:
+                    renderer = pypdfium2.PdfDocument(path)
+                    if len(renderer) != len(pdf.pages):
+                        raise ValueError("Inconsistent PDF page count")
             image = None
-            if renderer is not None:
+            if renderer is not None and (pixels or alternate):
                 view = renderer[i]
                 try:
-                    width, height = view.get_size()
-                    if min(width, height) <= 0:
-                        raise ValueError("Invalid PDF page size")
-                    scale = min(2.0, 1800 / max(width, height))
-                    bitmap = view.render(scale=scale)
-                    try:
-                        image = bitmap.to_pil().convert("RGB").copy()
-                    finally:
-                        bitmap.close()
+                    if alternate:
+                        try:
+                            other = _pdfium_text(view)
+                        except (pypdfium2.PdfiumError, UnicodeError):
+                            other = ""
+                        if other and not _PDF_INVALID.search(other):
+                            text = other
+                    if pixels:
+                        width, height = view.get_size()
+                        if min(width, height) <= 0:
+                            raise ValueError("Invalid PDF page size")
+                        scale = min(2.0, 1800 / max(width, height))
+                        bitmap = view.render(scale=scale)
+                        try:
+                            image = bitmap.to_pil().convert("RGB").copy()
+                        finally:
+                            bitmap.close()
                 finally:
                     view.close()
             location = {"type": "page", "page": i + 1}

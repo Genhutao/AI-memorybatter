@@ -4,14 +4,17 @@ use std::ops::Range;
 #[derive(Default)]
 struct Predicate {
     all: Vec<u32>,
-    any: Vec<u32>,
+    groups: Vec<Vec<u32>>,
     excluded: Vec<u32>,
 }
 
 impl Predicate {
     fn accepts(&self, values: &[u32]) -> bool {
         self.all.iter().all(|v| values.binary_search(v).is_ok())
-            && (self.any.is_empty() || self.any.iter().any(|v| values.binary_search(v).is_ok()))
+            && self
+                .groups
+                .iter()
+                .all(|group| group.iter().any(|v| values.binary_search(v).is_ok()))
             && !self
                 .excluded
                 .iter()
@@ -26,6 +29,29 @@ enum Driver<'a> {
     Ids(Vec<u32>),
     List(&'a [u32]),
     Union(Vec<&'a [u32]>, usize),
+}
+
+/// A file can occupy almost the entire corpus. Its posting is strictly
+/// increasing, so posting[i] - i counts the missing rows before entry i.
+/// Find the next gap by binary search, skipping long runs of excluded rows.
+fn complement(rows: usize, posting: &[u32]) -> Vec<u32> {
+    let mut remaining = Vec::with_capacity(rows - posting.len());
+    let mut lo = 0;
+    for gap in 0..rows - posting.len() {
+        if lo < posting.len() && posting[lo] as usize == lo + gap {
+            let mut hi = posting.len();
+            while lo < hi {
+                let mid = lo + (hi - lo) / 2;
+                if posting[mid] as usize <= mid + gap {
+                    lo = mid + 1;
+                } else {
+                    hi = mid;
+                }
+            }
+        }
+        remaining.push((lo + gap) as u32);
+    }
+    remaining
 }
 
 impl Driver<'_> {
@@ -78,6 +104,7 @@ fn compile<'a>(
     terms: &'a Terms,
     all: &[String],
     any: &[String],
+    groups: &[Vec<String>],
     excluded: &[String],
 ) -> Predicate {
     let mut rule = Predicate::default();
@@ -89,15 +116,22 @@ fn compile<'a>(
         driver.consider(Driver::List(terms.posting(t)));
         rule.all.push(t);
     }
-    if !any.is_empty() {
-        rule.any = any.iter().filter_map(|key| terms.find(key)).collect();
-        let lists: Vec<_> = rule.any.iter().map(|&t| terms.posting(t)).collect();
-        let n = lists.iter().map(|v| v.len()).sum();
-        if lists.is_empty() {
-            *driver = Driver::Empty
-        } else {
-            driver.consider(Driver::Union(lists, n))
+    // Use the smallest union as a driver. Every other group still has to
+    // match the row, including when candidate generation uses vector search.
+    for group in (!any.is_empty())
+        .then_some(any)
+        .into_iter()
+        .chain(groups.iter().map(Vec::as_slice))
+    {
+        let group: Vec<_> = group.iter().filter_map(|key| terms.find(key)).collect();
+        if group.is_empty() {
+            *driver = Driver::Empty;
+            return rule;
         }
+        let lists: Vec<_> = group.iter().map(|&t| terms.posting(t)).collect();
+        let n = lists.iter().map(|v| v.len()).sum();
+        driver.consider(Driver::Union(lists, n));
+        rule.groups.push(group);
     }
     rule.excluded = excluded.iter().filter_map(|key| terms.find(key)).collect();
     rule
@@ -132,6 +166,29 @@ impl Filter {
         for terms in [&mut self.ids, &mut self.exclude_ids, &mut self.contains] {
             prepare_keys(terms, false)?
         }
+        for groups in [&mut self.clue_groups, &mut self.tag_groups] {
+            if groups.len() > MAX_FIELDS || groups.iter().map(Vec::len).sum::<usize>() > MAX_FIELDS
+            {
+                return invalid("too many grouped terms");
+            }
+            for group in groups {
+                if group.is_empty() {
+                    return invalid("each clue or tag group needs at least one alternative");
+                }
+                prepare_keys(group, true)?;
+            }
+        }
+        if self.exclude_attrs.len() > MAX_FIELDS
+            || self.exclude_attrs.values().map(Vec::len).sum::<usize>() > MAX_FIELDS
+        {
+            return invalid("too many excluded attributes");
+        }
+        for (key, values) in &self.exclude_attrs {
+            check_key(key)?;
+            for value in values {
+                check_attr_value(value)?;
+            }
+        }
         if self.ranges.len() > MAX_FIELDS {
             return invalid("too many attribute ranges");
         }
@@ -164,6 +221,7 @@ impl<'a> Hard<'a> {
             &index.clues,
             &f.all_clues,
             &f.any_clues,
+            &f.clue_groups,
             &f.exclude_clues,
         );
         let tags = compile(
@@ -171,10 +229,30 @@ impl<'a> Hard<'a> {
             &index.tags,
             &f.all_tags,
             &f.any_tags,
+            &f.tag_groups,
             &f.exclude_tags,
         );
         let fields: Vec<_> = f.attrs.iter().map(|(k, v)| attr_name(k, v)).collect();
-        let attrs = compile(&mut driver, &index.attrs, &fields, &[], &[]);
+        let excluded: Vec<_> = f
+            .exclude_attrs
+            .iter()
+            .flat_map(|(k, values)| values.iter().map(move |v| attr_name(k, v)))
+            .collect();
+        let attrs = compile(&mut driver, &index.attrs, &fields, &[], &[], &excluded);
+        // Only enumerate a small complement. Other exclusions, timestamps,
+        // missing attributes and tombstones still go through the usual checks.
+        let n = index.rows.len();
+        if let Some(posting) = attrs
+            .excluded
+            .iter()
+            .map(|&term| index.attrs.posting(term))
+            .max_by_key(|list| list.len())
+            && posting.len() > n / 2
+            && n - posting.len() <= 8192
+            && n - posting.len() < driver.bound()
+        {
+            driver = Driver::Ids(complement(n, posting));
+        }
         if (f.from.is_some() || f.until.is_some())
             && let Some(span) = index.time.ordered_rows(f.from, f.until)
         {
@@ -295,5 +373,21 @@ impl<'a> Hard<'a> {
         self.index
             .time
             .visit(self.filter.from, self.filter.until, near, visit);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::complement;
+
+    #[test]
+    fn posting_complement_preserves_every_gap() {
+        for mask in 0..1_u32 << 13 {
+            let (present, absent): (Vec<_>, Vec<_>) = (0..13).partition(|&i| mask & (1 << i) != 0);
+            assert_eq!(complement(13, &present), absent);
+        }
+        let missing = [0, 1, 8100, 90_000, 90_001, 99_999];
+        let posting: Vec<_> = (0..100_000).filter(|i| !missing.contains(i)).collect();
+        assert_eq!(complement(100_000, &posting), missing);
     }
 }

@@ -1,4 +1,4 @@
-"""Crash-safe publication of a file generation across two independent Rust indexes."""
+"""Crash-safe publication of a file generation across independent Rust indexes."""
 from __future__ import annotations
 
 from collections import OrderedDict
@@ -9,6 +9,7 @@ import sqlite3
 from threading import RLock
 import uuid
 
+from ._cross import CrossIndex, _pages, compatible
 from .client import MemoryDB, MemoryDBError
 
 
@@ -82,7 +83,7 @@ class MediaStore:
     crash the list contains either the incomplete new generation or the retired
     old one. Delete is idempotent even if just one index made it to disk.
     """
-    def __init__(self, path, encoder, appearance, graph, cache_bytes):
+    def __init__(self, path, encoder, appearance, graph, cache_bytes, cross_modal):
         self.path = Path(path).expanduser().resolve() if path is not None else None
         self.encoder = encoder
         self.appearance = appearance
@@ -90,19 +91,30 @@ class MediaStore:
         self._inside = self._closed = self._poisoned = False
         self._recent = OrderedDict()
         self._results = ResultCache(cache_bytes)
-        self._text = self._visual = self._catalog = None
+        self._text = self._visual = self._catalog = self._cross = None
+        self._graph = graph
+        if cross_modal is not None and type(cross_modal) is not bool:
+            raise TypeError("cross_modal must be a boolean or None")
+        if cross_modal and not compatible(appearance):
+            raise ValueError("Cross-modal indexing requires vision=VisionEncoder() or --vision clip")
         self._settings = {"schema": 1, "text": _fingerprint(encoder), "visual": _fingerprint(appearance)}
         self._recovered = 0
         try:
-            self._open(graph)
+            self._open(graph, cross_modal)
         except BaseException:
             self.close()
             raise
 
-    def _open(self, graph):
+    def _cross_settings(self):
+        return dict(self._settings, schema=2, cross=[self.appearance.model.model_id,
+                                                    self.appearance.model.dimension, "passages-v1"])
+
+    def _open(self, graph, cross_modal):
         root = self.path
         catalog = ":memory:"
         text = visual = None
+        prior = None
+        cross_path = root / "cross.mbdb" if root else None
         if root is not None:
             root.mkdir(parents=True, exist_ok=True)
             if (root / "memory.wal").is_file() or (root / "archive.sqlite3").is_file():
@@ -111,13 +123,22 @@ class MediaStore:
             text, visual = root / "text.mbdb", root / "visual.mbdb"
             if catalog.exists():
                 prior = read_settings(root)
+                if prior and prior.get("notes") == 1:
+                    self._settings["notes"] = 1
+                if prior and prior.get("schema") == 2:
+                    if cross_modal is False or not compatible(self.appearance):
+                        raise MemoryDBError("Media model mismatch. Cross-modal indexing is enabled")
+                    self._settings = self._cross_settings()
                 if prior and prior != self._settings:
                     raise MemoryDBError(f"Media model mismatch. Stored spaces: {prior}")
                 if prior and (not (text / "memory.wal").is_file() or
-                              (self.appearance and not (visual / "memory.wal").is_file())):
+                              (self.appearance and not (visual / "memory.wal").is_file()) or
+                              ("cross" in prior and not (cross_path / "memory.wal").is_file())):
                     raise MemoryDBError("Incomplete media database, missing index log")
-            elif (text / "memory.wal").is_file() or (visual / "memory.wal").is_file():
+            elif any((p / "memory.wal").is_file() for p in (text, visual, cross_path)):
                 raise MemoryDBError("Missing media catalog, refusing to adopt unidentified indexes")
+        if prior is None and cross_modal is not False and compatible(self.appearance):
+            self._settings = self._cross_settings()
         # Grid/color descriptors have broad neighborhoods. A compressed scan
         # keeps recall high without constructing a neighbor graph for each page.
         pixels = self.appearance is not None and self.appearance.model is None
@@ -128,6 +149,8 @@ class MediaStore:
             self._visual = MemoryDB(visual, dimension=self.appearance.dimension, graph=visual_graph)
         self._catalog = con = sqlite3.connect(catalog, check_same_thread=False, isolation_level="IMMEDIATE")
         con.execute("PRAGMA synchronous = FULL")
+        if "cross" in self._settings:
+            self._cross = CrossIndex(cross_path, con, self.appearance.model, graph)
         with con:
             con.execute("CREATE TABLE IF NOT EXISTS config(id INTEGER PRIMARY KEY CHECK(id=1),value TEXT NOT NULL)")
             con.execute("CREATE TABLE IF NOT EXISTS sources(id TEXT PRIMARY KEY, generation TEXT UNIQUE NOT NULL,"
@@ -135,7 +158,8 @@ class MediaStore:
             con.execute("CREATE TABLE IF NOT EXISTS retire(generation TEXT PRIMARY KEY, parts INTEGER NOT NULL)")
             row = con.execute("SELECT value FROM config WHERE id = 1").fetchone()
             if row is None:
-                if self._text.stats()["live"] or (self._visual and self._visual.stats()["live"]):
+                if (self._text.stats()["live"] or (self._visual and self._visual.stats()["live"])
+                        or (self._cross and self._cross.native.stats()["live"])):
                     raise MemoryDBError("Media catalog has no identity for existing indexes")
                 con.execute("INSERT INTO config VALUES(1,?)", (_json(self._settings),))
             elif json.loads(row[0]) != self._settings:
@@ -145,6 +169,36 @@ class MediaStore:
         self._image_count = images
         if fragments != self._text.stats()["live"] or images != (self._visual.stats()["live"] if self._visual else 0):
             raise MemoryDBError("Media catalog and index row counts differ")
+        if self._cross:
+            self._cross.check()
+        elif cross_modal:
+            self.enable_cross_modal()
+
+    def enable_cross_modal(self):
+        """Backfill CLIP passages from stored text, preserving IDs and original files.
+
+        The schema change is published last. Until that commit, all readers
+        still use the original two indexes. A retry can reclaim any staged rows.
+        """
+        with self._access():
+            if not compatible(self.appearance):
+                raise ValueError("Upgrade requires a CLIP collection. Reimport pixel-only files with --vision clip")
+            if self._cross:
+                return {"upgraded": False, "windows": self._cross.count}
+            path = self.path / "cross.mbdb" if self.path else None
+            staging = CrossIndex(path, self._catalog, self.appearance.model, self._graph)
+            try:
+                staging.backfill(self._text)
+                settings = self._cross_settings()
+                with self._catalog as con:
+                    con.execute("UPDATE config SET value=? WHERE id=1", (_json(settings),))
+            except BaseException:
+                staging.native.close()
+                raise
+            self._cross = staging
+            self._settings = settings
+            self._results.clear()
+            return {"upgraded": True, "windows": staging.count}
 
     @contextmanager
     def _access(self):
@@ -177,7 +231,7 @@ class MediaStore:
             self._closed = True
             self._recent.clear()
             self._results.clear()
-            for db in (self._catalog, self._visual, self._text):
+            for db in (self._catalog, self._cross.native if self._cross else None, self._visual, self._text):
                 if db is not None:
                     db.close()
 
@@ -201,35 +255,41 @@ class MediaStore:
     def _reclaim(self):
         con = self._catalog
         pending = list(con.execute("SELECT generation,parts FROM retire"))
+        if not pending:
+            return 0
         try:
-            for prefix, total in pending:
-                if con.execute("SELECT 1 FROM sources WHERE generation=?", (prefix,)).fetchone():
-                    raise MemoryDBError("Retirement of a live generation is not allowed")
-                for first in range(0, total, 1024):
-                    ids = [_row_id(prefix, i) for i in range(first, min(total, first + 1024))]
-                    self._text.apply(delete=ids)
-                    if self._visual is not None:
-                        self._visual.apply(delete=ids)
-                with con:
-                    con.execute("DELETE FROM retire WHERE generation=?", (prefix,))
+            if con.execute("SELECT 1 FROM retire JOIN sources USING(generation) LIMIT 1").fetchone():
+                raise MemoryDBError("Retirement of a live generation is not allowed")
+            keys = (_row_id(prefix, i) for prefix, total in pending for i in range(total))
+            for ids in _pages(keys, 1024):
+                self._text.apply(delete=ids)
+                if self._visual is not None:
+                    self._visual.apply(delete=ids)
+            if self._cross:
+                self._cross.remove_many(pending)
+            with con:
+                con.executemany("DELETE FROM retire WHERE generation=?", ((key,) for key, _ in pending))
         except BaseException:
             self._poisoned = True
             raise
         return len(pending)
 
     def _publish(self, manifest, batches):
-        self._results.clear()
         source_id = manifest["id"]
+        old = self._manifest(source_id)
+        if old and old["kind"] == "note":
+            raise ValueError("Files and inline notes cannot replace each other. Choose a different source_id")
+        self._results.clear()
         prefix = uuid.uuid4().hex
         con = self._catalog
-        count = images = empty = reserved = 0
+        count = images = empty = reserved = windows = 0
         try:
             for text_rows, visual_rows in batches:
                 base = count
                 for row in text_rows:
                     row["id"] = _row_id(prefix, count)
                     count += 1
-                    if "\n" not in row["text"]:
+                    if row["text"] == row["attrs"]["mb.name"]:
                         empty += 1
                 for offset, row in visual_rows:
                     row["id"] = _row_id(prefix, base + offset)
@@ -249,31 +309,92 @@ class MediaStore:
                 self._text.apply(upsert=text_rows)
                 if visual_rows:
                     self._visual.apply(upsert=[r for _, r in visual_rows])
+                if self._cross:
+                    windows += self._cross.add(prefix, text_rows)
             if not count:
                 raise ValueError("The file produced no indexable segments")
             published = dict(manifest, parts=count, images=images, without_content_text=empty)
-            old = self._manifest(source_id)
-            with con:
-                con.execute("INSERT INTO retire SELECT generation,parts FROM sources WHERE id=?", (source_id,))
-                con.execute("INSERT OR REPLACE INTO sources VALUES(?,?,?,?,?)",
-                            (source_id, prefix, count, images, _json(published)))
-                con.execute("DELETE FROM retire WHERE generation=?", (prefix,))
-            self._image_count += images - (old["images"] if old else 0)
+            self._switch([(prefix, published, windows)])
         finally:
             self._recent.pop(source_id, None)
             self._reclaim()
         return dict(published, unchanged=False)
 
+    def _publish_notes(self, sources, batches):
+        """Publish a group of notes atomically, sharing WAL syncs and encoder batches."""
+        self._results.clear()
+        generations = {key: uuid.uuid4().hex for key in sources}
+        windows = dict.fromkeys(generations.values(), 0)
+        try:
+            with self._catalog as con:
+                con.executemany("INSERT INTO retire VALUES(?,?)",
+                                ((gen, sources[key]["parts"]) for key, gen in generations.items()))
+            for rows, _ in batches:
+                for row in rows:
+                    fields = row["attrs"]
+                    key, i = fields["mb.source"], int(fields["mb.part"])
+                    if not 0 <= i < sources[key]["parts"]:
+                        raise MemoryDBError("Note segment outside the reserved range")
+                    row["id"] = _row_id(generations[key], i)
+                self._text.apply(upsert=rows)
+                if self._cross:
+                    self._cross.add_many(rows, windows)
+            self._switch([(gen, sources[key], windows[gen]) for key, gen in generations.items()])
+        finally:
+            for key in sources:
+                self._recent.pop(key, None)
+            self._reclaim()
+
+    def _switch(self, changes):
+        """Move all source pointers and schedule old rows in one durable transaction."""
+        settings = self._settings
+        image_delta = window_delta = 0
+        with self._catalog as con:
+            for prefix, published, windows in changes:
+                key, count, images = published["id"], published["parts"], published["images"]
+                old = self._manifest(key)
+                image_delta += images - (old["images"] if old else 0)
+                if self._cross:
+                    window_delta += windows - (self._source_windows(key) if old else 0)
+                    self._cross.record(prefix, count, windows)
+                con.execute("INSERT INTO retire SELECT generation,parts FROM sources WHERE id=?", (key,))
+                con.execute("INSERT OR REPLACE INTO sources VALUES(?,?,?,?,?)",
+                            (key, prefix, count, images, _json(published)))
+                if published["kind"] == "note":
+                    if "notes" not in settings:
+                        # Old clients expect every source to have a path.
+                        settings = dict(settings, notes=1)
+                        con.execute("UPDATE config SET value=? WHERE id=1", (_json(settings),))
+                        con.execute("CREATE TABLE notes(id TEXT PRIMARY KEY) WITHOUT ROWID")
+                    con.execute("INSERT OR IGNORE INTO notes VALUES(?)", (key,))
+                con.execute("DELETE FROM retire WHERE generation=?", (prefix,))
+        self._settings = settings
+        self._image_count += image_delta
+        if self._cross:
+            self._cross.count += window_delta
+
+    def _source_windows(self, source_id):
+        row = self._catalog.execute("SELECT windows FROM cross_docs JOIN sources USING(generation) "
+                                    "WHERE sources.id=?", (source_id,)).fetchone()
+        if row is None:
+            raise MemoryDBError("Missing cross-modal generation")
+        return row[0]
+
     def delete(self, source_id):
-        """Remove all indexed fragments of a source, leaving original files untouched."""
+        """Delete an inline note or unindex a file. Original files are untouched."""
         with self._access():
             self._results.clear()
             old = self._manifest(source_id)
+            previous = self._source_windows(source_id) if old and self._cross else 0
             with self._catalog as con:
                 con.execute("INSERT INTO retire SELECT generation,parts FROM sources WHERE id=?", (source_id,))
                 changed = con.execute("DELETE FROM sources WHERE id=?", (source_id,)).rowcount
+                if old and old["kind"] == "note":
+                    con.execute("DELETE FROM notes WHERE id=?", (source_id,))
             if old:
                 self._image_count -= old["images"]
+                if self._cross:
+                    self._cross.count -= previous
             self._recent.pop(source_id, None)
             self._reclaim()
             return bool(changed)
@@ -293,17 +414,24 @@ class MediaStore:
     def stats(self):
         with self._access():
             count, parts, images = self._counts()
-            return {"files": count, "parts": parts, "images": images, "recovered": self._recovered,
+            notes = (self._catalog.execute("SELECT COUNT(*) FROM notes").fetchone()[0]
+                     if "notes" in self._settings else 0)
+            return {"files": count - notes, "notes": notes, "sources": count,
+                    "parts": parts, "images": images, "recovered": self._recovered,
                     "result_cache": {"budget": self._results.budget, "bytes": self._results.used,
                                      "entries": len(self._results.entries)},
                     "models": json.loads(_json(self._settings)), "text": self._text.stats(),
-                    "visual": self._visual.stats() if self._visual else None}
+                    "visual": self._visual.stats() if self._visual else None,
+                    "cross": self._cross.native.stats() if self._cross else None,
+                    "can_upgrade": self._cross is None and compatible(self.appearance)}
 
     def checkpoint(self):
         with self._access():
             self._text.checkpoint()
             if self._visual:
                 self._visual.checkpoint()
+            if self._cross:
+                self._cross.native.checkpoint()
 
     def compact(self):
         with self._access():
@@ -311,3 +439,5 @@ class MediaStore:
             self._text.compact()
             if self._visual:
                 self._visual.compact()
+            if self._cross:
+                self._cross.native.compact()

@@ -1,0 +1,17 @@
+{
+  "count": 96,
+  "vision": null,
+  "passage_batch_size": null,
+  "single": {
+    "group": 1,
+    "seconds": 20.1402,
+    "notes_per_second": 4.8,
+    "reopened_verified": 96
+  },
+  "grouped": {
+    "group": 96,
+    "seconds": 0.193,
+    "notes_per_second": 497.4,
+    "reopened_verified": 96
+  }
+}

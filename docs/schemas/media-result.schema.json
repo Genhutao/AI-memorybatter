@@ -40,9 +40,6 @@
               "id": {
                 "type": "string"
               },
-              "path": {
-                "type": "string"
-              },
               "kind": {
                 "type": "string"
               },
@@ -51,6 +48,16 @@
               },
               "extension": {
                 "type": "string"
+              },
+              "path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "bytes": {
                 "type": "integer",
@@ -64,10 +71,10 @@
             "additionalProperties": false,
             "required": [
               "id",
-              "path",
               "kind",
               "name",
               "extension",
+              "path",
               "bytes",
               "sha256"
             ]
@@ -243,6 +250,143 @@
                   "strength",
                   "features"
                 ]
+              },
+              "cross": {
+                "type": "object",
+                "properties": {
+                  "rank": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "score": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "strength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "features": {
+                    "$ref": "#/$defs/evidence"
+                  },
+                  "start": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "rank",
+                  "score",
+                  "strength",
+                  "features",
+                  "start",
+                  "end"
+                ]
+              },
+              "association": {
+                "type": "object",
+                "properties": {
+                  "via": {
+                    "$ref": "#/$defs/key"
+                  },
+                  "via_source": {
+                    "$ref": "#/$defs/key"
+                  },
+                  "via_name": {
+                    "type": "string"
+                  },
+                  "channel": {
+                    "enum": [
+                      "visual",
+                      "cross"
+                    ]
+                  },
+                  "seed_similarity": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "semantic": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "strength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "seed_score": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "base_score": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "boost": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "shared_clues": {
+                    "$ref": "#/$defs/labels"
+                  },
+                  "shared_tags": {
+                    "$ref": "#/$defs/labels"
+                  },
+                  "start": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "delta_seconds": {
+                    "type": "integer",
+                    "minimum": -18446744073709551615,
+                    "maximum": 18446744073709551615
+                  },
+                  "within_window": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "via",
+                  "via_source",
+                  "via_name",
+                  "channel",
+                  "seed_similarity",
+                  "semantic",
+                  "strength",
+                  "seed_score",
+                  "base_score",
+                  "boost",
+                  "shared_clues",
+                  "shared_tags",
+                  "start",
+                  "end",
+                  "delta_seconds",
+                  "within_window"
+                ]
               }
             },
             "additionalProperties": false,
@@ -270,7 +414,9 @@
           "enum": [
             "fusion",
             "visual",
-            "text"
+            "text",
+            "cross",
+            "association"
           ]
         },
         "pool": {
@@ -295,6 +441,21 @@
             },
             "visual": {
               "$ref": "#/$defs/local_stats"
+            },
+            "cross": {
+              "$ref": "#/$defs/local_stats"
+            },
+            "shared_clues": {
+              "$ref": "#/$defs/local_stats"
+            },
+            "shared_tags": {
+              "$ref": "#/$defs/local_stats"
+            },
+            "nearby": {
+              "$ref": "#/$defs/local_stats"
+            },
+            "other_sources": {
+              "$ref": "#/$defs/local_stats"
             }
           },
           "additionalProperties": false,
@@ -308,6 +469,16 @@
         "cache_hit": {
           "type": "boolean"
         },
+        "can_upgrade": {
+          "type": "boolean"
+        },
+        "visual_seed_only": {
+          "type": "boolean"
+        },
+        "associated": {
+          "type": "integer",
+          "minimum": 0
+        },
         "encode_us": {
           "type": "number",
           "minimum": 0
@@ -317,6 +488,10 @@
           "minimum": 0
         },
         "elapsed_us": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cross_shift": {
           "type": "number",
           "minimum": 0
         }

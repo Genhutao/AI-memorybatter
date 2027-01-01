@@ -223,6 +223,10 @@ class MemoryDB:
     def stats(self) -> dict:
         return self._call("stats")
 
+    def vector_mean(self) -> list[float] | None:
+        """Return the mean of the live unit vectors, or None for no vectors."""
+        return self._call("vector_mean")
+
     def compact(self) -> None:
         self._call("compact")
 

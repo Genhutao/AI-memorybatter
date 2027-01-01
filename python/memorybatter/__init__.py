@@ -11,4 +11,4 @@ from .speech import WhisperTranscriber
 
 __all__ = ["Archive", "Encoder", "MemoryDB", "MemoryDBError", "MediaDB", "VisionEncoder",
            "OCR", "WhisperTranscriber", "calibrate", "fit_ranking"]
-__version__ = "0.2.1"
+__version__ = "0.3.0"

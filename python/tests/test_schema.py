@@ -66,3 +66,17 @@ def test_media_query_and_response_schema(tmp_path):
             response.validate(repeated)
         assert not query.is_valid({"filter": {"ranges": {"mb.width": {}}}})
         assert not query.is_valid({"kind": "image", "vector": [1, 2]})
+        query.validate({"channel": "cross", "image": str(path), "association_window": 600,
+                        "calibrate_cross": False, "associate": True,
+                        "filter": {"exclude_attrs": {"mb.source": ["private"]},
+                                   "clue_groups": [["A", "B"], ["C"]], "tag_groups": [["X"]]}})
+        assert not query.is_valid({"filter": {"clue_groups": [[]]}})
+        assert not query.is_valid({"filter": {"tag_groups": ["X"]}})
+        query.validate({"visual_vector": [1, 2], "associate": True})
+        query.validate({"associate": False, "text": "列车"})
+        for bad in ({"association_window": 0}, {"association_window": 2**63}, {"associate": 1},
+                    {"image": "p.jpg", "channel": "visual", "associate": True}, {"channel": "cross"},
+                    {"text": "query", "association_window": 3}, {"image": "p.jpg", "visual_vector": [1, 2]},
+                    {"text": "query", "visual_vector": [1, 2]},
+                    {"calibrate_cross": "off"}, {"filter": {"exclude_attrs": {"mb.source": "x"}}}):
+            assert not query.is_valid(bad)

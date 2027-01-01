@@ -1,14 +1,14 @@
 # MemoryBatter
 
-MemoryBatter 是一个本地记忆检索库。可以用中文找到一张照片、用截图定位视频中的画面，或者在文档、表格、录音和笔记中查找项目线索。Rust 核心支持向量、词法、线索、链接和时间联合排序。Python 提供多格式解析、本地模型和批量导入。查询过程无需调用在线服务。
+MemoryBatter 是一个本地记忆检索库。可以用一张照片找出相关日记、字幕和会议记录，用中文找到照片，或用截图定位视频中的画面。Rust 核心支持向量、词法、线索、链接和时间联合排序。Python 提供多格式解析、本地模型和批量导入。查询过程无需调用在线服务。
 
 适合需要同时回答“说了什么、与谁有关、什么时候发生、为什么命中”的本地应用。每条结果包含原始 ID、分数、时间与命中证据，查询统计会说明实际采取的检索路径。先看[实测报告](docs/performance.md)了解微秒级热查询的适用条件、独立问题命中率、分片容量和冷加载开销。
 
-[下载 Windows x64 压缩包与 Python 3.12 安装包](https://github.com/Genhutao/AI-memorybatter/releases/tag/v0.2.1) · [多格式检索](docs/media.md) · [检索参数](docs/query.md) · [性能与容量](docs/performance.md) · [GPL-3.0-only](LICENSE)
+[下载 Windows x64 压缩包与 Python 3.12 安装包](https://github.com/Genhutao/AI-memorybatter/releases/tag/v0.3.0) · [以图搜文](docs/cross-modal.md) · [多格式检索](docs/media.md) · [检索参数](docs/query.md) · [性能与容量](docs/performance.md) · [GPL-3.0-only](LICENSE)
 
 ## 图片、视频与文件检索
 
-`MediaDB` 是 v0.2.0 新增的文件库。它与原有的 `MemoryDB` 和 `Archive` 共用 Rust 检索引擎，各自使用独立的数据库目录。开启中文搜图要在首次导入时选择 `--vision clip`。不准备模型也可以按颜色、图像布局、文件名、正文、时间和线索搜索。
+`MediaDB`、`MemoryDB` 和 `Archive` 共用 Rust 检索引擎，各自使用独立的数据库目录。新建文件库时选 `--vision clip`，即可双向检索图像和中文正文。不准备模型也可以按颜色、图像布局、文件名、正文、时间和线索搜索。
 
 | 输入 | 可以查什么 | 定位信息 |
 |---|---|---|
@@ -16,33 +16,51 @@ MemoryBatter 是一个本地记忆检索库。可以用中文找到一张照片�
 | MP4、MOV、MKV、WebM 等视频 | 画面、字幕、屏幕文字、可选语音转写和画面对齐 | 帧号、毫秒位置 |
 | PDF、EPUB、DOCX、PPTX、XLSX 与 OpenDocument | 正文、扫描页、内嵌图片、表格内容 | 页码、章节、段落、幻灯片、工作表和行 |
 | TXT、Markdown、CSV、HTML、JSON、代码 | 文件名、原文、语义、编号 | 行号、片段位置 |
+| 库内文字笔记 | 以图搜文、中文语义、线索、标签、事件时间 | 笔记 ID、行号和命中文字范围 |
 | WAV、MP3、FLAC 等录音 | SRT、VTT 或本地语音转写 | 片段起止毫秒 |
 
 下面在 Windows x64 的 CPython 3.12 环境安装发布页的 wheel。把 `.\素材` 替换成要检索的本机文件夹。首次准备模型需要联网。后续搜索自动识别建库时的模型设置。
 
 ~~~powershell
-python -m pip install ".\memorybatter-0.2.1-cp312-cp312-win_amd64.whl[files,vision,semantic,ocr,heif]"
+python -m pip install ".\memorybatter-0.3.0-cp312-cp312-win_amd64.whl[files,vision,semantic,ocr,heif]"
 python -m memorybatter.prepare_vision
 python -m memorybatter.prepare_encoder
 python -m memorybatter media --db .\media.mbdb ingest .\素材 --vision clip --semantic --ocr --align-captions --checkpoint
 python -m memorybatter media --db .\media.mbdb search "火箭发射的画面" --limit 6 --html .\结果.html
-python -m memorybatter media --db .\media.mbdb search --image .\参考图.jpg --kind video --start-ms 5000
+python -m memorybatter media --db .\media.mbdb search --image .\参考图.jpg --channel text --limit 5
+python -m memorybatter media --db .\media.mbdb search --image .\参考图.jpg --channel visual --kind video --start-ms 5000
 ~~~
 
 使用源码或解压包时，先按下节构建或使用随包动态库，再执行 `python -m pip install -r python/requirements-media.txt` 和 `$env:PYTHONPATH="$PWD\python"` 代替上面的 wheel 安装命令。录音转写依赖单独安装，详见[文件库指南](docs/media.md)。HTML 预览仅在显式指定新文件时生成，包含本机路径和缩略图。
+
+### 用图片找到独立文字
+
+v0.3.0 可用一张从未入库的照片查询纯文字库。比如，发射现场照片可以找到讲火箭升空的字幕，再通过现场日志里标注的项目、参与人和事件时间，找到只写了返程车次的表格。直接语义命中记录在 `evidence.cross`，额外关联的依据记录在 `evidence.association`。关联需要显式启用，时间相近只能作为线索。
+
+可以直接用 `db.index_note("火箭升空，地面腾起白烟。", source_id="log-1", clues=["远航计划"])` 写入笔记，也可以用 `db.index_notes(records)` 批量写入不同 ID、线索和时间的记录。库内笔记用 `db.read_note("log-1")` 取回原文，不需要外部文件。
+
+要联立多组线索，可传入 `filter={"clue_groups":[["远航计划","海湾计划"],["陈工","小王"]]}`，每条结果都要命中一个项目和一位人员。还可以叠加时间范围、标签分组、文件类型和来源条件。
+
+下面复用上面创建的库。单纯以图搜文只需要 `VisionEncoder`。这里传入 `Encoder` 是为了和建库时选择的 `--semantic` 保持一致。
 
 ~~~python
 from memorybatter import Encoder, MediaDB, VisionEncoder
 
 with MediaDB("media.mbdb", encoder=Encoder(), vision=VisionEncoder()) as db:
-    results = db.search("演示文稿里的产品截图", kind="slides", group_by_source=True)
-    for hit in results["hits"]:
-        print(hit["source"]["path"], hit["location"], hit["score"])
+    v = db.image_vector("参考图.jpg")
+    direct = db.search(visual_vector=v, channel="text", limit=5)
+    related = db.search(visual_vector=v, channel="text", association_window=600, limit=8)
+    for hit in related["hits"]:
+        print(hit["source"]["path"], hit["location"], hit["text"], hit["evidence"])
 ~~~
 
-[完整示例](examples/media_demo.py) · [多格式查询 Schema](docs/schemas/media-query.schema.json) · [多格式结果 Schema](docs/schemas/media-result.schema.json) · [多格式实测](docs/media-performance.md)
+旧版 CLIP 库需要先关闭并完整备份，再运行 `python -m memorybatter media --db .\media.mbdb upgrade`。升级使用已存正文，旧版无法打开升级后的库。像素库或无视觉库请从原件另建 CLIP 库。
 
-批量以图搜图可先使用 `db.image_vector(path)` 编码，再调用 `db.search_vectors(vectors, limit=5)`。像素库默认用 SQ4 压缩数据选候选，再按原始浮点余弦复排。开启 `--align-captions` 后，`--image 参考.jpg --contains XZ-97` 能把画面与该时刻的字幕、转写或 OCR 内容联合筛选。视频按间隔与切镜抽帧，短暂出现的内容可能漏检。
+[以图搜文指南与实测](docs/cross-modal.md) · [独立文字与关联演示](examples/image_to_text.py) · [多格式示例](examples/media_demo.py) · [多格式查询 Schema](docs/schemas/media-query.schema.json) · [多格式结果 Schema](docs/schemas/media-result.schema.json) · [多格式实测](docs/media-performance.md)
+
+批量以图搜图可先使用 `db.image_vector(path)` 编码，再调用 `db.search_vectors(vectors, channel="visual", limit=5)`。像素库默认用 SQ4 压缩数据选候选，再按原始浮点余弦复排。开启 `--align-captions` 后，`--image 参考.jpg --channel visual --contains XZ-97` 能把画面与该时刻的字幕、转写或 OCR 内容联合筛选。视频按间隔与切镜抽帧，短暂出现的内容可能漏检。
+
+**以图搜文实测**　在 i5-12400F 上，两组十万条库中，预计算向量查前五名的中位数为 776 和 913 微秒，P95 为 1.06 和 1.26 毫秒。包含未缓存的图片编码时，中位数约为 128 至 132 毫秒。第一组 16 张原图有 14 张把目标正文排在第一，第二组为 12/12。样本有限，干扰项主要由模板生成。详见[逐图结果、失败样本与复现命令](docs/cross-modal.md#实测与复现)。
 
 ## 在本机运行
 
@@ -53,10 +71,10 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 Get-Content -Encoding utf8 examples/demo.jsonl | .\target\release\mb.exe --dim 3
 ~~~
 
-也可以在 Windows x64 的 CPython 3.12 环境中，从安装包所在目录运行 `python -m pip install .\memorybatter-0.2.1-cp312-cp312-win_amd64.whl`。安装包内含动态库，无需本机编译。只下载了 wheel 且需要中文语义检索时，用下面的命令一次装好额外依赖并准备本地模型。
+也可以在 Windows x64 的 CPython 3.12 环境中，从安装包所在目录运行 `python -m pip install .\memorybatter-0.3.0-cp312-cp312-win_amd64.whl`。安装包内含动态库，无需本机编译。只下载了 wheel 且需要中文语义检索时，用下面的命令一次装好额外依赖并准备本地模型。
 
 ~~~powershell
-python -m pip install ".\memorybatter-0.2.1-cp312-cp312-win_amd64.whl[semantic]"
+python -m pip install ".\memorybatter-0.3.0-cp312-cp312-win_amd64.whl[semantic]"
 python -m memorybatter.prepare_encoder
 python -m memorybatter.prepare_encoder --check
 ~~~

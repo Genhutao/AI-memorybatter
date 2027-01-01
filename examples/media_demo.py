@@ -71,7 +71,7 @@ def main():
         db.checkpoint()
         result = db.search(args.query, limit=6, group_by_source=True, filter={"all_clues": ["演示"]})
         report = db.write_html(result, output / "index.html", title=args.query)
-        frames = db.search(image=sources / "观测记录 01.jpg", kind="video", limit=3)
+        frames = db.search(image=sources / "观测记录 01.jpg", channel="visual", kind="video", limit=3)
         db.write_html(frames, output / "frames.html", title="用参考图定位火箭发射画面")
         (output / "results.json").write_text(json.dumps({"mixed": result, "video": frames},
                                                        ensure_ascii=False, indent=2), encoding="utf8")

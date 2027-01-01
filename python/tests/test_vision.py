@@ -22,7 +22,9 @@ def test_local_verification_never_creates_or_downloads_missing_models(tmp_path):
         WhisperTranscriber(model_dir=folder)._load()
 
 
-@pytest.mark.parametrize("options", [{"batch_size": 0}, {"threads": True}, {"cache_size": -1}])
+@pytest.mark.parametrize("options", [{"batch_size": 0}, {"threads": True}, {"cache_size": -1},
+                                     {"passage_batch_size": 0}, {"passage_batch_size": True},
+                                     {"passage_batch_size": 65}])
 def test_model_settings_precede_disk_access(options):
     with pytest.raises(ValueError):
         VisionEncoder(**options)

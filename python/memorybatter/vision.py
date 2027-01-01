@@ -84,15 +84,19 @@ class VisionEncoder:
 
     With both subgraphs present, a text query does not load or run the image
     encoder. A verified joint model also works without the optional ONNX tools.
+    Passage inference defaults to one window at a time. Dynamic quantization
+    can otherwise make a passage's vector depend on unrelated batch members.
     """
     dimension = 512
     model_id = f"{MODEL}@{REVISION}/model_quantized.onnx:rgb224-v1"
 
-    def __init__(self, model_dir=None, *, threads=2, batch_size=4, cache_size=256):
+    def __init__(self, model_dir=None, *, threads=2, batch_size=4, cache_size=256, passage_batch_size=1):
         for name, value, minimum in (("threads", threads, 1), ("batch_size", batch_size, 1),
                                      ("cache_size", cache_size, 0)):
             if type(value) is not int or value < minimum:
                 raise ValueError(f"{name} must be an integer >= {minimum}")
+        if type(passage_batch_size) is not int or not 1 <= passage_batch_size <= 64:
+            raise ValueError("passage_batch_size must be an integer from 1 to 64")
         self.directory = vision_directory(model_dir)
         token, size, digest = FILES[0]
         if not valid_file(self.directory / token, size, digest):
@@ -113,10 +117,15 @@ class VisionEncoder:
         self._resample = Image.Resampling.BICUBIC
         self._tokenizer = Tokenizer.from_file(str(self.directory / token))
         self._tokenizer.enable_truncation(max_length=128)
+        self._passages = Tokenizer.from_file(str(self.directory / token))
+        # Two special tokens around each overlapping 64-token passage. Offsets
+        # stay relative to the original text, including mixed Chinese and Latin.
+        self._passages.enable_truncation(max_length=66, stride=16)
         self._lock = RLock()
         self._sessions = {}
         self._threads = threads
         self.batch_size = batch_size
+        self.passage_batch_size = passage_batch_size
         self._cache_size = cache_size
         self._cache = OrderedDict()
         self._mean = np.array([0.48145466, 0.4578275, 0.40821073], dtype=np.float32)
@@ -188,6 +197,39 @@ class VisionEncoder:
 
     def _resize(self, image):
         return rgb_image(image).resize((224, 224), self._resample)
+
+    def _passage_vectors(self, batch):
+        np = self._np
+        size = max(len(ids) for _, _, _, ids in batch)
+        tokens = np.zeros((len(batch), size), dtype=np.int64)
+        mask = np.zeros_like(tokens)
+        for row, (_, _, _, ids) in enumerate(batch):
+            tokens[row, :len(ids)] = ids
+            mask[row, :len(ids)] = 1
+        vectors = self._run("text", {"input_ids": tokens, "attention_mask": mask})
+        for (i, start, end, _), vector in zip(batch, vectors, strict=True):
+            yield i, start, end, vector
+
+    def encode_passages(self, texts):
+        """Stream (input index, start, end, CLIP vector) without caching document text."""
+        if isinstance(texts, str):
+            raise TypeError("Pass an iterable of strings")
+        batch = []
+        for i, text in enumerate(texts):
+            if not isinstance(text, str) or len(text) > 16384:
+                raise ValueError("Expected text fragments of at most 16384 characters")
+            encoded = self._passages.encode(text)
+            for part in (encoded, *encoded.overflowing):
+                ids = part.ids
+                if len(ids) <= 2:
+                    continue
+                offsets = part.offsets
+                batch.append((i, offsets[1][0], offsets[-2][1], ids))
+                if len(batch) == self.passage_batch_size:
+                    yield from self._passage_vectors(batch)
+                    batch.clear()
+        if batch:
+            yield from self._passage_vectors(batch)
 
     def _images(self, images):
         np = self._np

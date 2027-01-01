@@ -1,0 +1,449 @@
+{
+  "model": "Xenova/chinese-clip-vit-base-patch16@f26904860903e70e050b8f48255e5f48401816e9/model_quantized.onnx:rgb224-v1",
+  "batch_size": 1,
+  "graph": "auto",
+  "rounds": 24,
+  "cross_graph": {
+    "m": 0,
+    "ef_construction": 4
+  },
+  "plans": [
+    "vector_sq4"
+  ],
+  "scikit_image": "0.26.0",
+  "onnxruntime": "1.26.0",
+  "pillow": "13.0.0",
+  "holdout": false,
+  "sample_libraries": {},
+  "handwritten": 48,
+  "generated": 99952,
+  "windows": 100000,
+  "grouped_files": {
+    "queries": 32,
+    "sources": 49,
+    "supplemented": 27,
+    "minimum_distinct": 5,
+    "exact_ordered_top5_sources": 32,
+    "exact_ordered_top5_fragments": 32,
+    "target_in_top5": 32,
+    "precomputed": {
+      "samples": 768,
+      "p50_us": 1006.5,
+      "p95_us": 1706.0,
+      "p99_us": 1960.7
+    }
+  },
+  "filtered_notes": null,
+  "verified_notes": 0,
+  "sq4_threads": "4",
+  "files": 49,
+  "notes": 0,
+  "disk_bytes": 648542379,
+  "build_s": null,
+  "reopen_s": 0.951,
+  "ordered_top5_matches_exact": 32,
+  "rank_and_score_digest": "1431cae78afc08c6fe73f61c956569705b3c2fe3e6d093ceceb358b6f2159878",
+  "original": {
+    "queries": 16,
+    "top1": 14,
+    "top3": 15,
+    "top5": 15
+  },
+  "crop": {
+    "queries": 16,
+    "top1": 14,
+    "top3": 15,
+    "top5": 15
+  },
+  "raw_original": {
+    "queries": 16,
+    "top1": 7,
+    "top3": 7,
+    "top5": 8
+  },
+  "raw_crop": {
+    "queries": 16,
+    "top1": 9,
+    "top3": 10,
+    "top5": 10
+  },
+  "recall_at_5": 1.0,
+  "including_image_encoding": {
+    "samples": 32,
+    "p50_us": 127630.6,
+    "p95_us": 139502.3,
+    "p99_us": 152502.2
+  },
+  "precomputed": {
+    "samples": 768,
+    "p50_us": 776.1,
+    "p95_us": 1062.2,
+    "p99_us": 1186.8
+  },
+  "native": {
+    "samples": 768,
+    "p50_us": 491.1,
+    "p95_us": 719.6,
+    "p99_us": 822.3
+  },
+  "batch16_per_image": {
+    "samples": 48,
+    "p50_us": 317.3,
+    "p95_us": 339.2,
+    "p99_us": 374.8
+  },
+  "cases": [
+    {
+      "sample": "astronaut.png",
+      "expected": "女宇航员穿着航天服拍了纪念照，身旁是头盔。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "女宇航员穿着航天服拍了纪念照，身旁是头盔。",
+        "first": "女宇航员穿着航天服拍了纪念照，身旁是头盔。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.11271,
+        "cosine": 0.46533
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "女宇航员穿着航天服拍了纪念照，身旁是头盔。",
+        "first": "女宇航员穿着航天服拍了纪念照，身旁是头盔。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10684,
+        "cosine": 0.45974
+      }
+    },
+    {
+      "sample": "chelsea.png",
+      "expected": "猫咪把脸凑到镜头前，眼睛和长长的胡须都看得很清楚。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "猫咪把脸凑到镜头前，眼睛和长长的胡须都看得很清楚。",
+        "first": "猫咪把脸凑到镜头前，眼睛和长长的胡须都看得很清楚。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10288,
+        "cosine": 0.37004
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "猫咪把脸凑到镜头前，眼睛和长长的胡须都看得很清楚。",
+        "first": "猫咪把脸凑到镜头前，眼睛和长长的胡须都看得很清楚。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.08919,
+        "cosine": 0.36619
+      }
+    },
+    {
+      "sample": "coffee.png",
+      "expected": "早餐点了一杯咖啡，店员把杯子放在小碟子上递给我。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "早餐点了一杯咖啡，店员把杯子放在小碟子上递给我。",
+        "first": "早餐点了一杯咖啡，店员把杯子放在小碟子上递给我。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09696,
+        "cosine": 0.38001
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "早餐点了一杯咖啡，店员把杯子放在小碟子上递给我。",
+        "first": "早餐点了一杯咖啡，店员把杯子放在小碟子上递给我。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.08331,
+        "cosine": 0.34716
+      }
+    },
+    {
+      "sample": "rocket.jpg",
+      "expected": "火箭飞离发射塔，尾焰在空中划过，地面腾起大片烟雾。",
+      "original": {
+        "rank_at_5": null,
+        "raw_rank_at_5": null,
+        "raw_first": "第40190号任务，周二在银行检查望远镜。",
+        "first": "第1377号任务，周二在实验室送来望远镜。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.11281,
+        "cosine": 0.3772
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "火箭飞离发射塔，尾焰在空中划过，地面腾起大片烟雾。",
+        "first": "火箭飞离发射塔，尾焰在空中划过，地面腾起大片烟雾。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09656,
+        "cosine": 0.37807
+      }
+    },
+    {
+      "sample": "horse.png",
+      "expected": "马儿一路小跑，我只来得及画下它的剪影。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "马儿一路小跑，我只来得及画下它的剪影。",
+        "first": "马儿一路小跑，我只来得及画下它的剪影。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09927,
+        "cosine": 0.3992
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "马儿一路小跑，我只来得及画下它的剪影。",
+        "first": "马儿一路小跑，我只来得及画下它的剪影。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.08775,
+        "cosine": 0.37651
+      }
+    },
+    {
+      "sample": "coins.png",
+      "expected": "爷爷把收藏的硬币拿出来，一枚一枚排成好几行。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "爷爷把收藏的硬币拿出来，一枚一枚排成好几行。",
+        "first": "爷爷把收藏的硬币拿出来，一枚一枚排成好几行。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.11113,
+        "cosine": 0.39734
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "爷爷把收藏的硬币拿出来，一枚一枚排成好几行。",
+        "first": "爷爷把收藏的硬币拿出来，一枚一枚排成好几行。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.0967,
+        "cosine": 0.38644
+      }
+    },
+    {
+      "sample": "camera.png",
+      "expected": "摄影师弯着腰，在三脚架旁操作照相机。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": null,
+        "raw_first": "第5235号任务，周三在广场整理摄像头。",
+        "first": "摄影师弯着腰，在三脚架旁操作照相机。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10665,
+        "cosine": 0.36514
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": null,
+        "raw_first": "第18336号任务，周日在会议室检查望远镜。",
+        "first": "摄影师弯着腰，在三脚架旁操作照相机。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10863,
+        "cosine": 0.4019
+      }
+    },
+    {
+      "sample": "clock_motion.png",
+      "expected": "墙上的时钟拍糊了，依稀还能看到表盘和指针。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": null,
+        "raw_first": "第12551号任务，周五在地铁站整理摄像头。",
+        "first": "墙上的时钟拍糊了，依稀还能看到表盘和指针。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.11096,
+        "cosine": 0.34181
+      },
+      "crop": {
+        "rank_at_5": null,
+        "raw_rank_at_5": null,
+        "raw_first": "第12236号任务，周日在实验室打包摄像头。",
+        "first": "雨滴在漆黑的玻璃窗上闪光。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.11374,
+        "cosine": 0.3542
+      }
+    },
+    {
+      "sample": "hubble_deep_field.jpg",
+      "expected": "深空观测记录了密密麻麻的遥远星系，形态各异。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": null,
+        "raw_first": "第479号任务，周日在实验室清点望远镜。",
+        "first": "深空观测记录了密密麻麻的遥远星系，形态各异。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.11058,
+        "cosine": 0.38634
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 2,
+        "raw_first": "第479号任务，周日在实验室清点望远镜。",
+        "first": "深空观测记录了密密麻麻的遥远星系，形态各异。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09628,
+        "cosine": 0.3698
+      }
+    },
+    {
+      "sample": "moon.png",
+      "expected": "透过望远镜，月球表面大大小小的环形山清晰可见。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": null,
+        "raw_first": "第82649号任务，周六在实验室清点望远镜。",
+        "first": "透过望远镜，月球表面大大小小的环形山清晰可见。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.11127,
+        "cosine": 0.38813
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": null,
+        "raw_first": "第82649号任务，周六在实验室清点望远镜。",
+        "first": "透过望远镜，月球表面大大小小的环形山清晰可见。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10582,
+        "cosine": 0.37156
+      }
+    },
+    {
+      "sample": "motorcycle_left.png",
+      "expected": "那辆摩托车停在原地，车轮和发动机都看得很清楚。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": null,
+        "raw_first": "第19706号任务，周六在展厅打包照片。",
+        "first": "那辆摩托车停在原地，车轮和发动机都看得很清楚。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.11226,
+        "cosine": 0.3592
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "那辆摩托车停在原地，车轮和发动机都看得很清楚。",
+        "first": "那辆摩托车停在原地，车轮和发动机都看得很清楚。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.08889,
+        "cosine": 0.31345
+      }
+    },
+    {
+      "sample": "brick.png",
+      "expected": "旧砖墙上，一层层砖块之间留着细细的灰缝。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 4,
+        "raw_first": "第63896号任务，周六在办公楼检查石材。",
+        "first": "旧砖墙上，一层层砖块之间留着细细的灰缝。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10465,
+        "cosine": 0.37245
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": null,
+        "raw_first": "第63896号任务，周六在办公楼检查石材。",
+        "first": "旧砖墙上，一层层砖块之间留着细细的灰缝。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09973,
+        "cosine": 0.3534
+      }
+    },
+    {
+      "sample": "grass.png",
+      "expected": "我俯身近看草坪，画面里全是细密的草叶。",
+      "original": {
+        "rank_at_5": 3,
+        "raw_rank_at_5": null,
+        "raw_first": "第55073号任务，周日在实验室回收电视机。",
+        "first": "沙滩上有很多贝壳。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10528,
+        "cosine": 0.32458
+      },
+      "crop": {
+        "rank_at_5": 3,
+        "raw_rank_at_5": null,
+        "raw_first": "第88349号任务，周六在实验室回收石材。",
+        "first": "沙滩上有很多贝壳。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10519,
+        "cosine": 0.34392
+      }
+    },
+    {
+      "sample": "gravel.png",
+      "expected": "路面铺满了碎石子，石块大小不一，挨得很密。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": null,
+        "raw_first": "第91858号任务，周日在办公楼清点石材。",
+        "first": "路面铺满了碎石子，石块大小不一，挨得很密。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10139,
+        "cosine": 0.36911
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": null,
+        "raw_first": "第91858号任务，周日在办公楼清点石材。",
+        "first": "路面铺满了碎石子，石块大小不一，挨得很密。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09647,
+        "cosine": 0.36544
+      }
+    },
+    {
+      "sample": "chessboard_RGB.png",
+      "expected": "棋盘上是整齐排列的黑白相间的正方形格子。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "棋盘上是整齐排列的黑白相间的正方形格子。",
+        "first": "棋盘上是整齐排列的黑白相间的正方形格子。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09772,
+        "cosine": 0.42098
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "棋盘上是整齐排列的黑白相间的正方形格子。",
+        "first": "棋盘上是整齐排列的黑白相间的正方形格子。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09906,
+        "cosine": 0.42938
+      }
+    },
+    {
+      "sample": "page.png",
+      "expected": "这页印刷品上有好几行英文，像是从一本书里拍下来的。",
+      "original": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "这页印刷品上有好几行英文，像是从一本书里拍下来的。",
+        "first": "这页印刷品上有好几行英文，像是从一本书里拍下来的。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.10949,
+        "cosine": 0.37128
+      },
+      "crop": {
+        "rank_at_5": 1,
+        "raw_rank_at_5": 1,
+        "raw_first": "这页印刷品上有好几行英文，像是从一本书里拍下来的。",
+        "first": "这页印刷品上有好几行英文，像是从一本书里拍下来的。",
+        "recall_at_5": 1.0,
+        "cross_shift": 0.09254,
+        "cosine": 0.35767
+      }
+    }
+  ]
+}

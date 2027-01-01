@@ -6,7 +6,7 @@ use crate::{
 };
 use ahash::{AHashMap as Map, AHashSet as Set};
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 pub(crate) const MAX_DIM: usize = 16_384;
 pub(crate) const MAX_TEXT: usize = 4 * 1024 * 1024;
@@ -81,6 +81,34 @@ pub(crate) struct Index {
     pub(crate) links: Terms,
     pub(crate) vectors: VectorIndex,
     pub(crate) lexical: LexicalIndex,
+    // Derived only when used. Old snapshots keep their original layout.
+    #[serde(skip)]
+    vector_sum: OnceLock<VectorSum>,
+}
+
+struct VectorSum {
+    sum: Vec<f64>,
+    count: usize,
+}
+
+impl VectorSum {
+    fn add(&mut self, vector: &[f32]) {
+        for (v, &x) in self.sum.iter_mut().zip(vector) {
+            *v += f64::from(x);
+        }
+        self.count += 1;
+    }
+
+    fn remove(&mut self, vector: &[f32]) {
+        self.count -= 1;
+        if self.count == 0 {
+            self.sum.fill(0.);
+        } else {
+            for (v, &x) in self.sum.iter_mut().zip(vector) {
+                *v -= f64::from(x);
+            }
+        }
+    }
 }
 
 pub(crate) fn check_key(s: &str) -> Result<()> {
@@ -112,9 +140,14 @@ pub(crate) fn check_attrs(attrs: &Fields) -> Result<()> {
     }
     for (k, v) in attrs {
         check_key(k)?;
-        if v.len() > MAX_KEY || v.contains('\0') {
-            return invalid("invalid attribute value");
-        }
+        check_attr_value(v)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn check_attr_value(value: &str) -> Result<()> {
+    if value.len() > MAX_KEY || value.contains('\0') {
+        return invalid("invalid attribute value");
     }
     Ok(())
 }
@@ -163,6 +196,7 @@ impl Index {
             links: Terms::default(),
             vectors: VectorIndex::with_params(dim.max(1), graph.m, graph.ef_construction),
             lexical: LexicalIndex::new(),
+            vector_sum: OnceLock::new(),
         })
     }
 
@@ -218,11 +252,44 @@ impl Index {
         Ok(())
     }
 
+    pub(crate) fn vector_mean(&self) -> Option<Vec<f32>> {
+        let totals = self.vector_sum.get_or_init(|| {
+            let mut totals = VectorSum {
+                sum: vec![0.; self.dim],
+                count: 0,
+            };
+            for (i, row) in self.rows.iter().enumerate() {
+                if row.is_some()
+                    && let Some(v) = self.vectors.get(i as u32)
+                {
+                    totals.add(v);
+                }
+            }
+            totals
+        });
+        (totals.count != 0).then(|| {
+            totals
+                .sum
+                .iter()
+                .map(|x| (x / totals.count as f64) as f32)
+                .collect()
+        })
+    }
+
+    fn retire_row(&mut self, row: u32) {
+        if let Some(sum) = self.vector_sum.get_mut()
+            && let Some(v) = self.vectors.get(row)
+        {
+            sum.remove(v);
+        }
+        self.rows[row as usize] = None;
+    }
+
     // The entire batch is validated and committed to the WAL before this point.
     pub(crate) fn apply(&mut self, batch: Batch) {
         for key in batch.delete {
             if let Some(row) = self.live.remove(key.as_str()) {
-                self.rows[row as usize] = None;
+                self.retire_row(row);
             }
         }
         self.rows.reserve(batch.upsert.len());
@@ -231,9 +298,12 @@ impl Index {
             let row = self.rows.len() as u32;
             let key = Arc::<str>::from(m.id);
             if let Some(old) = self.live.insert(key.clone(), row) {
-                self.rows[old as usize] = None;
+                self.retire_row(old);
             }
             if let Some(v) = m.vector {
+                if let Some(sum) = self.vector_sum.get_mut() {
+                    sum.add(&v);
+                }
                 self.vectors.insert(row, &v)
             }
             self.lexical.insert(row, &m.text);

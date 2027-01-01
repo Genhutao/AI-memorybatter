@@ -28,6 +28,7 @@ enum Request {
         vector_rows: Vec<usize>,
     },
     Stats,
+    VectorMean,
     LabelHashes,
     HashLabels {
         labels: Vec<String>,
@@ -138,9 +139,10 @@ pub(crate) fn dispatch(db: &Database, input: &str, vector: Option<&[f32]>) -> Re
             success(db.search_many(queries)?)
         }
         Request::Stats => success(db.stats()),
+        Request::VectorMean => success(db.vector_mean()),
         Request::LabelHashes => success(db.label_hashes()),
         Request::HashLabels { labels } => {
-            if labels.len() > 4 * crate::index::MAX_FIELDS {
+            if labels.len() > 6 * crate::index::MAX_FIELDS {
                 return crate::model::invalid("too many label probes");
             }
             let hashes: Vec<_> = labels

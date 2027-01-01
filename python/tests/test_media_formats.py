@@ -217,6 +217,69 @@ def test_pdf_page_text_scan_and_previews(tmp_path):
         assert "#page=2" in report and "data:image/jpeg;base64," in report
 
 
+def _chinese_cid_pdf(path):
+    pdf = pytest.importorskip("pypdf")
+    from pypdf.generic import (ArrayObject, DecodedStreamObject, DictionaryObject, NameObject,
+                               NumberObject, TextStringObject)
+
+    def fields(**values):
+        return DictionaryObject({NameObject("/" + k): v for k, v in values.items()})
+
+    writer = pdf.PdfWriter()
+    info = fields(Registry=TextStringObject("Adobe"), Ordering=TextStringObject("GB1"), Supplement=NumberObject(5))
+    child = fields(Type=NameObject("/Font"), Subtype=NameObject("/CIDFontType0"),
+                   BaseFont=NameObject("/Heiti"), CIDSystemInfo=info)
+    font = fields(Type=NameObject("/Font"), Subtype=NameObject("/Type0"), BaseFont=NameObject("/Heiti"),
+                  Encoding=NameObject("/UniGB-UTF16-H"), DescendantFonts=ArrayObject([writer._add_object(child)]))
+    reference = writer._add_object(font)
+    for text in ("测试", "月球表面有许多大小不同的环形山。"):
+        page = writer.add_blank_page(width=560, height=130)
+        page[NameObject("/Resources")] = fields(Font=fields(F=reference))
+        stream = DecodedStreamObject()
+        stream.set_data(f"BT /F 25 Tf 24 72 Td <{text.encode('utf-16-be').hex()}> Tj ET".encode("ascii"))
+        page[NameObject("/Contents")] = writer._add_object(stream)
+    writer.write(path)
+    return path
+
+
+@pytest.mark.parametrize("vision", ["pixels", None])
+def test_chinese_pdf_with_predefined_unicode_cmap_preserves_text_and_page(tmp_path, vision):
+    pytest.importorskip("pypdfium2")
+    pytest.importorskip("PIL")
+    path = _chinese_cid_pdf(tmp_path / "cid.pdf")
+    with MediaDB(vision=vision) as db:
+        assert db.index_file(path)["images"] == (2 if vision else 0)
+        assert db.index_file(path)["unchanged"]
+        assert db.search(filter={"contains": ["测试"]})["hits"][0]["text"] == "测试"
+        result = db.search(filter={"contains": ["环形山"]})["hits"]
+        assert len(result) == 1 and result[0]["location"]["page"] == 2
+        assert result[0]["text"] == "月球表面有许多大小不同的环形山。"
+
+
+def test_pdf_corrupt_text_uses_optional_ocr_without_replacing_a_readable_page(tmp_path, monkeypatch):
+    pytest.importorskip("pypdfium2")
+    pytest.importorskip("PIL")
+    pdf = pytest.importorskip("pypdf")
+    from memorybatter import _extract
+    path = _chinese_cid_pdf(tmp_path / "bad.pdf")
+    invalid = "\x03错\x04乱码\ufffd"
+    useful = "长篇报告里有一个缺失的字形。" * 15 + "\ufffd"
+    pages = iter((invalid, useful))
+    monkeypatch.setattr(pdf.PageObject, "extract_text", lambda self: next(pages))
+    monkeypatch.setattr(_extract, "_pdfium_text", lambda view: invalid)
+
+    class Reader:
+        model_id = "test-ocr"
+        def recognize(self, image):
+            return "识别的第一段"
+
+    with MediaDB(ocr=Reader()) as db:
+        db.index_file(path)
+        hits = {h["location"]["page"]: h for h in db.search()["hits"]}
+        assert hits[1]["text"] == "识别的第一段" and hits[1]["location"]["origin"] == "ocr"
+        assert hits[2]["text"] == useful and hits[2]["location"]["origin"] == "pdf"
+
+
 def test_docx_paragraph_and_embedded_picture(tmp_path):
     pytest.importorskip("defusedxml")
     docx = pytest.importorskip("docx")

@@ -119,11 +119,16 @@ pub struct Filter {
     pub exclude_ids: Vec<String>,
     pub all_clues: Vec<String>,
     pub any_clues: Vec<String>,
+    /// Require at least one term from each of these independent alternatives.
+    pub clue_groups: Vec<Vec<String>>,
     pub exclude_clues: Vec<String>,
     pub all_tags: Vec<String>,
     pub any_tags: Vec<String>,
+    pub tag_groups: Vec<Vec<String>>,
     pub exclude_tags: Vec<String>,
     pub attrs: Fields,
+    /// Reject a row if any key has one of the listed case-sensitive values.
+    pub exclude_attrs: BTreeMap<String, Vec<String>>,
     pub ranges: BTreeMap<String, IntegerRange>,
     pub from: Option<i64>,
     pub until: Option<i64>,
